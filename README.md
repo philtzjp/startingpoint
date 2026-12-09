@@ -45,12 +45,12 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 
 Only files that must live in a repository are included here. Rules and procedures are read from their canonical repositories:
 
-| Topic | Canonical source |
-| --- | --- |
-| Pre-work agent procedure | `START.md` in this repository |
-| Git, GitHub, Japanese, and domain skills | [philtzjp/skills](https://github.com/philtzjp/skills) |
-| Issue and PR templates | [philtzjp/.github](https://github.com/philtzjp/.github) |
-| Commit, Issue, and PR conventions | `conventions.yml` in [philtzjp/.github](https://github.com/philtzjp/.github) |
+| Topic                                    | Canonical source                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| Pre-work agent procedure                 | `START.md` in this repository                                                |
+| Git, GitHub, Japanese, and domain skills | [philtzjp/skills](https://github.com/philtzjp/skills)                        |
+| Issue and PR templates                   | [philtzjp/.github](https://github.com/philtzjp/.github)                      |
+| Commit, Issue, and PR conventions        | `conventions.yml` in [philtzjp/.github](https://github.com/philtzjp/.github) |
 
 </details>
 
@@ -136,12 +136,12 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 
 テンプレートに入れるのはリポジトリに置くしかないファイルだけです。手順や規約は次の正本から参照します。
 
-| 内容 | 正本 |
-| --- | --- |
-| 作業前にエージェントが読む手順 | このリポジトリの `START.md` |
-| Git と GitHub の規約や各領域のスキル | [philtzjp/skills](https://github.com/philtzjp/skills) |
-| Issue と PR のテンプレート | [philtzjp/.github](https://github.com/philtzjp/.github) |
-| コミット、Issue、PR の書式 | [philtzjp/.github](https://github.com/philtzjp/.github) の `conventions.yml` |
+| 内容                                 | 正本                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| 作業前にエージェントが読む手順       | このリポジトリの `START.md`                                                  |
+| Git と GitHub の規約や各領域のスキル | [philtzjp/skills](https://github.com/philtzjp/skills)                        |
+| Issue と PR のテンプレート           | [philtzjp/.github](https://github.com/philtzjp/.github)                      |
+| コミット、Issue、PR の書式           | [philtzjp/.github](https://github.com/philtzjp/.github) の `conventions.yml` |
 
 </details>
 
