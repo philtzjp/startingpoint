@@ -1,0 +1,19 @@
+{
+  "name": "@startingpoint/example",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "vp pack src/index.ts --dts --clean --platform node",
+    "dev": "node src/index.ts",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@startingpoint/runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@startingpoint/config": "workspace:*"
+  }
+}
