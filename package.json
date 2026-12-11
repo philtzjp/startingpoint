@@ -1,9 +1,12 @@
 {
   "private": true,
+  "type": "module",
   "scripts": {
+    "build": "vp run --filter './packages/*' build && vp run --filter './apps/*' build",
+    "postinstall": "[ -n \"$CI\" ] || [ ! -e .git ] || vp run skills || true",
     "prepare": "vp config",
     "skills": "DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s turborepo -s conventions -y",
-    "postinstall": "[ -n \"$CI\" ] || [ ! -e .git ] || vp run skills || true"
+    "test": "vp test"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -16,7 +19,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "12.21.0",
+      "version": "12.29.0",
       "onFail": "download"
     }
   },

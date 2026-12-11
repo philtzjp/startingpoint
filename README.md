@@ -6,8 +6,8 @@
 
 # startingpoint
 
-A shared template for starting new Philtz repositories, and the canonical `START.md` entry point for AI agents.<br>
-<sub>Philtz の新規リポジトリを始めるための共通テンプレートと、AI エージェントが作業前に読む `START.md` の正本です。</sub>
+A shared template for starting new Philtz repositories, the canonical `START.md` entry point for AI agents, and shared `@startingpoint/*` packages.<br>
+<sub>Philtz の新規リポジトリを始めるための共通テンプレート、AI エージェントが作業前に読む `START.md` の正本、および `@startingpoint/*` 共有パッケージを提供します。</sub>
 
 <p align="center"><a href="#en">Read more in English</a> · <a href="#ja">日本語で読む</a></p>
 
@@ -21,7 +21,7 @@ A shared template for starting new Philtz repositories, and the canonical `START
 </p>
 
 > [!IMPORTANT]
-> This template intentionally omits a `LICENSE` file so new repositories do not inherit an unintended license. Choose and add the appropriate license in each destination repository.
+> This repository is licensed under the MIT License so public repositories can depend on `@startingpoint/config` and `@startingpoint/runtime`. When `philtzjp/pulumi` initializes a new repository from this template, `START.md`, `LICENSE`, `packages/`, and `apps/` are excluded so destination repositories choose their own license.
 
 ### Quick start
 
@@ -35,7 +35,7 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 > Repositories that include `AGENTS.md` already point to `START.md`, so agents read it automatically without pasting the prompt.
 
 2. After creating a new repository from this template via `philtzjp/pulumi`, run `vp install` in each clone to enable the Git hooks and install skills.
-3. Add task-specific skills with `-s <skill>` in the `skills` script of `package.json`, and add repository-specific rules below the guide in `AGENTS.md`.
+3. Add `@startingpoint/config` and `@startingpoint/runtime` using version-pinned `.tgz` URLs from GitHub Releases.
 
 ### Technology
 
@@ -51,6 +51,16 @@ Only files that must live in a repository are included here. Rules and procedure
 | Git, GitHub, Japanese, and domain skills | [philtzjp/skills](https://github.com/philtzjp/skills)                        |
 | Issue and PR templates                   | [philtzjp/.github](https://github.com/philtzjp/.github)                      |
 | Commit, Issue, and PR conventions        | `conventions.yml` in [philtzjp/.github](https://github.com/philtzjp/.github) |
+
+</details>
+
+<details>
+<summary>Shared packages</summary>
+<br>
+
+- `@startingpoint/config` (`packages/config`): Provides the `philtz()` Vite+ preset helper, shared `tsconfig.json` (`@startingpoint/config/tsconfig`), and shared `fallow.jsonc` (`@startingpoint/config/fallow`).
+- `@startingpoint/runtime` (`packages/runtime`): Zero-dependency runtime utilities with subpath exports `./env`, `./error`, and `./log` (OpenTelemetry-compatible JSON logging, value-based secret redaction, `AppError` with cause-chain serialization, and RFC 9457 Problem Details).
+- Both packages are distributed as `.tgz` assets on GitHub Releases rather than published to npm.
 
 </details>
 
@@ -72,16 +82,22 @@ Only files that must live in a repository are included here. Rules and procedure
 
 ```text
 .
+├── .github/workflows/  # Release workflow for packing .tgz assets
 ├── .vite-hooks/        # commit-msg, pre-commit, pre-push
-├── .fallowrc.jsonc     # fallow configuration
-├── .gitignore          # Ignores installed skills
+├── .fallowrc.jsonc     # fallow configuration extending packages/config
+├── .gitignore          # Ignores installed skills and build outputs
 ├── AGENTS.md           # Pointer to START.md and skill install command
-├── package.json        # skills, postinstall, and prepare scripts
+├── LICENSE             # MIT License for shared packages (excluded from new repos)
+├── apps/example/       # Minimal example app using @startingpoint/*
+├── packages/config/    # @startingpoint/config
+├── packages/runtime/   # @startingpoint/runtime
+├── package.json        # Workspace root scripts, engines, and devEngines
 ├── pnpm-lock.yaml
+├── pnpm-workspace.yaml
 ├── README.md
-├── START.md            # Canonical pre-work guide (not copied into new repos)
+├── START.md            # Canonical pre-work guide (excluded from new repos)
 ├── tsconfig.json
-└── vite.config.ts      # Vite+ configuration
+└── vite.config.ts      # Vite+ configuration using philtz()
 ```
 
 </details>
@@ -112,7 +128,7 @@ skills-lock.json
 </p>
 
 > [!IMPORTANT]
-> このテンプレートには `LICENSE` ファイルを含めていません。テンプレートから作成したリポジトリへ意図しないライセンスが付くのを防ぐためです。適用するライセンスと権利表示は作成先のリポジトリで明示してください。
+> 公開リポジトリから `@startingpoint/config` と `@startingpoint/runtime` を参照できるよう、このリポジトリには MIT ライセンスの `LICENSE` を置いています。`philtzjp/pulumi` がテンプレートから新規リポジトリを作成するときは、`START.md`、`LICENSE`、`packages/`、`apps/` を除外し、作成先のリポジトリでライセンスを選択します。
 
 ### クイックスタート
 
@@ -126,7 +142,7 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 > `AGENTS.md` があるリポジトリでは、この文章を貼り付けなくてもエージェントが自分で `START.md` を読み込みます。
 
 2. `philtzjp/pulumi` から新規リポジトリを作成したあと、作業環境ごとに `vp install` を実行して Git hook とスキルを有効にします。
-3. 必要なスキルは `package.json` の `skills` に `-s <スキル名>` を追加し、リポジトリ固有の規約は `AGENTS.md` の案内の下に追記します。
+3. `@startingpoint/config` と `@startingpoint/runtime` は、GitHub Releases に添付された `.tgz` をバージョン固定の URL で追加します。
 
 ### テクノロジー
 
@@ -142,6 +158,16 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 | Git と GitHub の規約や各領域のスキル | [philtzjp/skills](https://github.com/philtzjp/skills)                        |
 | Issue と PR のテンプレート           | [philtzjp/.github](https://github.com/philtzjp/.github)                      |
 | コミット、Issue、PR の書式           | [philtzjp/.github](https://github.com/philtzjp/.github) の `conventions.yml` |
+
+</details>
+
+<details>
+<summary>共有パッケージ</summary>
+<br>
+
+- `@startingpoint/config` は、`vite.config.ts` 用の `philtz()` プリセット、`@startingpoint/config/tsconfig`、`@startingpoint/config/fallow` を提供します。
+- `@startingpoint/runtime` は、監視ベンダー SDK に依存しない `./env`、`./error`、`./log` をサブパス export で提供します。
+- 両パッケージは npm へ公開せず、GitHub Releases の `.tgz` 資産として配布します。
 
 </details>
 
@@ -163,16 +189,22 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 
 ```text
 .
+├── .github/workflows/  # .tgz 配布物を生成するリリース workflow
 ├── .vite-hooks/        # commit-msg、pre-commit、pre-push
-├── .fallowrc.jsonc     # fallow の設定
-├── .gitignore          # 導入したスキルを無視する設定
+├── .fallowrc.jsonc     # packages/config を継承する fallow 設定
+├── .gitignore          # 導入したスキルとビルド生成物を無視する設定
 ├── AGENTS.md           # START.md の案内とスキル導入コマンド
-├── package.json        # skills、postinstall、prepare スクリプト
+├── LICENSE             # 共有パッケージ向けの MIT ライセンス。新規リポジトリでは除外
+├── apps/example/       # @startingpoint/* の利用例を示す見本アプリ
+├── packages/config/    # @startingpoint/config
+├── packages/runtime/   # @startingpoint/runtime
+├── package.json        # ルートのスクリプト、engines、devEngines
 ├── pnpm-lock.yaml
+├── pnpm-workspace.yaml
 ├── README.md
-├── START.md            # 作業前手順の正本。新規リポジトリへは写さない
+├── START.md            # 作業前手順の正本。新規リポジトリでは除外
 ├── tsconfig.json
-└── vite.config.ts      # Vite+ の設定
+└── vite.config.ts      # philtz() を使う Vite+ の設定
 ```
 
 </details>
