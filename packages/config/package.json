@@ -1,0 +1,33 @@
+{
+  "name": "@startingpoint/config",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "tsconfig.json",
+    "fallow.jsonc"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./tsconfig": "./tsconfig.json",
+    "./tsconfig.json": "./tsconfig.json",
+    "./fallow": "./fallow.jsonc",
+    "./fallow.jsonc": "./fallow.jsonc"
+  },
+  "scripts": {
+    "build": "vp pack src/index.ts --dts --clean --platform neutral",
+    "test": "vp test"
+  },
+  "peerDependencies": {
+    "vite-plus": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite-plus": {
+      "optional": true
+    }
+  }
+}

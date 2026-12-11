@@ -27,6 +27,15 @@ conventions は、commit-msg hook が呼ぶ書式の検査器です。入れて�
 - 入れたら、github、japanese、turborepo の SKILL.md を `.agents/skills/<スキル名>/SKILL.md` から最後まで読んでから作業してください。
 - 入れられなければ、推測で進めず、ユーザーに報告して指示を待ってください。
 
+### ワークスペースと共有パッケージの標準方針
+
+新規リポジトリと移行済みのリポジトリでは、次の方針を標準とします。
+
+- タスクの実行は `vp run` を使い、テストは `vp test`、整形と lint と型検査と fallow の確認は `vp run verify` を使います。`turbo` は新しく入れません。
+- パッケージ名は `@<repo>/<pkg>` とします。`apps/*` にデプロイ可能なアプリを、`packages/*` に共有ライブラリを置きます。
+- 共通の設定は `@startingpoint/config`、ログとエラーと環境変数のランタイム部品は `@startingpoint/runtime` を使います。どちらも `philtzjp/startingpoint` の GitHub Releases に添付された `.tgz` をバージョン固定の URL で取得します。
+- `turborepo` スキルは pnpm ワークスペースと `apps/*` および `packages/*` の構成規約として読み込みます。まだ `turbo.json` を使っている移行前のリポジトリでは、移行するまで既存の構成を壊さない範囲で扱います。
+
 ### gitignore
 
 入れたスキルはコミットしません。`.gitignore` に次がなければ、追加をユーザーに提案してください。追加は github スキルの手順で PR にします。
@@ -81,6 +90,7 @@ DISABLE_TELEMETRY=1 vp dlx skills remove -g -y <スキル名>
 - 古いスキルと新しいスキルが食い違ったら、新しいスキルに従ってください。
 - 古いスキルを入れないでください。
 - アーカイブ済みのスキルの手順には従わないでください。
+- `turborepo` スキルに `turbo` や `@<org>/<pkg>` の記述が残っている場合は、新規リポジトリと移行済みのリポジトリでは `vp run` と `@<repo>/<pkg>` と `@startingpoint/*` を優先してください。
 
 ### リポジトリに残った写しを移行する
 
@@ -115,7 +125,7 @@ DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills --list
 
 - hono、db、e2etest、analytics、errorpage などは、実際にその作業をするときに足します。「いつか使うかもしれない」段階では入れません。ユーザーの許可を得てから、1 のコマンドに `-s <スキル名>` を足して実行してください。
 - E2E テストは [e2e](https://e2e.com/) で書きます。書くときは `-s e2etest -s e2e` と 2 つ足してください。e2etest に Philtz の方針が、e2e に e2e の使い方が書いてあります。
-- そのリポジトリでいつも使うなら、AGENTS.md のコマンドに `-s <スキル名>` を足す PR を出します。
+- そのリポジトリでいつも使うなら、`package.json` の `skills` スクリプトか AGENTS.md のコマンドに `-s <スキル名>` を足す PR を出します。
 - 入れたスキルを直接編集しないでください。次に入れたときに上書きされ、他のメンバーにも届きません。
 - スキルと違うやり方をとるなら、理由をユーザーに説明し、合意を得てから進めてください。
 - 他のメンバーや他の作業にも役立つ改良なら、ユーザーの許可を得て philtzjp/skills に Issue を起票します。同じ内容の Issue があれば、そこにコメントします。書式は github スキルに従います。
@@ -130,12 +140,20 @@ DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills --list
 
 作業を始める前に、https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl で取得して全文を読み、書かれている手順に従ってください。
 
-スキルは、リポジトリの直下で次を実行して入れます。
+`vp` コマンドがなければ、[Vite+](https://viteplus.dev/) を入れてください。
+
+スキルは `vp install` のたびに入り直します。入れるスキルは `package.json` の `skills` に書きます。`vp install` をせずに入れ直すときは、リポジトリの直下で次を実行します。
+
+```sh
+vp run skills
+```
+````
+
+`package.json` に `skills` スクリプトがないリポジトリでは、次のコマンドを AGENTS.md に置きます。
 
 ```sh
 DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s turborepo -s conventions -y
 ```
-````
 
 - AGENTS.md がなければ作成します。
 - CLAUDE.md は作りません。Claude Code は v2.1.277 から、CLAUDE.md がなければ AGENTS.md を読みます。
@@ -167,15 +185,15 @@ commit-msg hook は、conventions スキルの検査器を呼び、philtzjp/.git
 
    hook を `.githooks/` に置いているリポジトリでは、`.vite-hooks/` に移します。参照している README や AGENTS.md の記述も直してください。lefthook のリポジトリでは、`lefthook.yaml` の commit-msg の `run` を `node .agents/skills/conventions/cli.mjs commit-msg {1}` にします。
 
-3. AGENTS.md のスキルを入れるコマンドに `-s conventions` を足し、実行して検査器を入れます。
+3. `package.json` の `skills` スクリプトか AGENTS.md のスキルを入れるコマンドに `-s conventions` を足し、実行して検査器を入れます。
 4. 直したコミットが新しい hook を通ることを確かめます。`git commit --allow-empty -m "feat: scope なし"` のように規約に反するメッセージが止まることも確かめ、止まらなければ PR を出さずにユーザーに報告してください。
 
 ## 7. あとは github スキルに従う
 
 Git と GitHub の操作は、github スキルに従ってください。最初にコミットする前に、次の項を必ず読んでください。
 
-- 最新の規約を優先する: メモリや過去の会話より、最新のスキルを優先する
-- 開始前: git hook を有効にする
-- author と committer: コミットが誰のものか正しく記録されるよう、アドレスを確認する
+- 最新の規約を優先するでは、メモリや過去の会話より最新のスキルを優先します。
+- 開始前では、git hook を有効にします。
+- author と committer では、コミットが誰のものか正しく記録されるようアドレスを確認します。
 
 判断に迷ったら作業を止め、ユーザーに確認してください。
