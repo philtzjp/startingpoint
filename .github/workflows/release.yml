@@ -1,0 +1,77 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          cache: "true"
+
+      - name: Verify package versions match tag
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          EXPECTED="${TAG_NAME#v}"
+          for pkg in packages/config/package.json packages/runtime/package.json; do
+            ACTUAL=$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).version)' "$pkg")
+            if [ "$ACTUAL" != "$EXPECTED" ]; then
+              echo "Version mismatch in $pkg: expected $EXPECTED, got $ACTUAL"
+              exit 1
+            fi
+          done
+
+      - name: Build packages
+        run: vp run build
+
+      - name: Run tests
+        run: vp test
+
+      - name: Run verify
+        run: vp run verify
+
+      - name: Pack release tarballs
+        run: |
+          mkdir -p release-assets
+          (cd packages/config && vp pm pack --pack-destination ../../release-assets)
+          (cd packages/runtime && vp pm pack --pack-destination ../../release-assets)
+          for archive in release-assets/*.tgz; do
+            if tar -xOf "$archive" package/package.json | grep -q '"workspace:'; then
+              echo "Packed manifest contains workspace protocol dependency: $archive"
+              exit 1
+            fi
+          done
+          ls -la release-assets
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" release-assets/*.tgz --clobber
+          else
+            PRERELEASE_FLAG=""
+            case "$TAG_NAME" in
+              *-*) PRERELEASE_FLAG="--prerelease" ;;
+            esac
+            gh release create "$TAG_NAME" release-assets/*.tgz \
+              --title "startingpoint $TAG_NAME" \
+              --generate-notes \
+              $PRERELEASE_FLAG
+          fi
