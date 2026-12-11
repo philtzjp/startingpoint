@@ -1,0 +1,27 @@
+{
+  "name": "@startingpoint/runtime",
+  "version": "0.1.0",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    "./env": {
+      "types": "./dist/env.d.ts",
+      "import": "./dist/env.js"
+    },
+    "./error": {
+      "types": "./dist/error.d.ts",
+      "import": "./dist/error.js"
+    },
+    "./log": {
+      "types": "./dist/log.d.ts",
+      "import": "./dist/log.js"
+    }
+  },
+  "scripts": {
+    "build": "vp pack src/env.ts src/error.ts src/log.ts --dts --clean --platform neutral",
+    "test": "vp test"
+  }
+}
