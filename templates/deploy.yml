@@ -1,15 +1,6 @@
 name: deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - apps/<app>/**
-      - packages/**
-      - package.json
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
-      - .github/workflows/deploy.yml
   workflow_dispatch:
 
 permissions:

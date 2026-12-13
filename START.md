@@ -40,7 +40,7 @@ conventions は、commit-msg hook が呼ぶ書式の検査器です。入れて�
 
 本番へのデプロイは CI だけで行います。手元の認証情報で本番を変更しません。pnpm 11.0 以降は、`deploy`、`clean`、`setup`、`rebuild`、`tasks` の名前のスクリプトを組み込みコマンドの代わりに実行するため、`pnpm --filter X deploy <dir>` が本番デプロイになることがあります。
 
-- 本番へのデプロイは GitHub Actions と GitHub Environment の secret でだけ行います。Cloudflare なら Environment `cloudflare` に secret `CLOUDFLARE_API_TOKEN` と var `CLOUDFLARE_ACCOUNT_ID` を置きます。雛形は `philtzjp/startingpoint` の `templates/deploy.yml` です。
+- 本番へのデプロイは GitHub Actions と GitHub Environment の secret でだけ行います。Cloudflare なら Environment `cloudflare` に secret `CLOUDFLARE_API_TOKEN` と var `CLOUDFLARE_ACCOUNT_ID` を置きます。デプロイのワークフローは `workflow_dispatch` だけで起動し、main への push や schedule など自動のトリガーを付けません。デプロイはいつも別の手動の手順です。雛形は `philtzjp/startingpoint` の `templates/deploy.yml` です。
 - `deploy` など pnpm の組み込みコマンド名のスクリプトを作りません。アプリの本番用スクリプトは `ship` にし、先頭で `startingpoint-require-ci`（`@startingpoint/config` の bin）を呼びます。GITHUB_ACTIONS が true でなく、トークンが空なら終了します。ルートの package.json に本番用スクリプトを置きません。
 - リモートの DB のマイグレーションは CI でだけ実行します。Cloudflare Worker の `ship` は、リモートのマイグレーションのあとに `wrangler deploy` を実行します。
 
@@ -50,7 +50,7 @@ conventions は、commit-msg hook が呼ぶ書式の検査器です。入れて�
 
 - 組み込みの `deploy` を使うときは `pnpm pm deploy` と書きます。
 - wrangler の設定に `account_id` を書きません。CI が `CLOUDFLARE_ACCOUNT_ID` を渡します。
-- エージェントはデプロイしません。
+- エージェントは手元からデプロイしません。エージェントが実行してよいのは、deploy ワークフローの `workflow_dispatch` を単独の手順として行うときだけです。
 
 ### gitignore
 
@@ -166,7 +166,7 @@ vp run skills
 
 ## デプロイ
 
-エージェントはデプロイしません。本番へのデプロイ、本番 DB のマイグレーション、Cloudflare の認証情報を使う操作を、手元から実行しないでください。デプロイの方針は START.md の「デプロイの方針」に従います。
+エージェントは手元からデプロイしません。本番へのデプロイ、本番 DB のマイグレーション、Cloudflare の認証情報を使う操作を、手元から実行しないでください。デプロイのワークフローは `workflow_dispatch` の手動実行だけで、エージェントが実行してよいのは、それを単独の手順として行うときだけです。方針は START.md の「デプロイの方針」に従います。
 ````
 
 `package.json` に `skills` スクリプトがないリポジトリでは、次のコマンドを AGENTS.md に置きます。
