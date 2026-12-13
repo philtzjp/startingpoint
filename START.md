@@ -22,10 +22,10 @@ conventions は、commit-msg hook が呼ぶ書式の検査器です。入れて�
 
 入れると、実体が `.agents/skills/<スキル名>/` に置かれ、`.claude/skills/<スキル名>` からシンボリックリンクが張られます。Codex と Cursor は前者を、Claude Code は後者を読みます。同じコマンドをもう一度実行すると、最新の中身で上書きされます。これが更新です。
 
-- `npx skills` や `pnpm dlx skills` ではなく `vp dlx skills` を使ってください。[Vite+](https://viteplus.dev/) の `vp` がなければ、ユーザーに報告して指示を待ってください。
+- `npx skills` や `pnpm dlx skills` ではなく `vp dlx skills` を使ってください。[Vite+](https://viteplus.dev/) の `vp` がなければ、入れてください。
 - `skills experimental_install` は使わないでください。`.claude/skills` のリンクを作らないので、Claude Code からスキルが見えません。
 - 入れたら、github、japanese、turborepo の SKILL.md を `.agents/skills/<スキル名>/SKILL.md` から最後まで読んでから作業してください。
-- 入れられなければ、推測で進めず、ユーザーに報告して指示を待ってください。
+- 入れられなければ、原因を調べて直してください。直せないときだけ、状況を報告してください。
 
 ### ワークスペースと共有パッケージの標準方針
 
@@ -36,9 +36,25 @@ conventions は、commit-msg hook が呼ぶ書式の検査器です。入れて�
 - 共通の設定は `@startingpoint/config`、ログとエラーと環境変数のランタイム部品は `@startingpoint/runtime` を使います。どちらも `philtzjp/startingpoint` の GitHub Releases に添付された `.tgz` をバージョン固定の URL で取得します。
 - `turborepo` スキルは pnpm ワークスペースと `apps/*` および `packages/*` の構成規約として読み込みます。まだ `turbo.json` を使っている移行前のリポジトリでは、移行するまで既存の構成を壊さない範囲で扱います。
 
+### デプロイの方針
+
+本番へのデプロイは CI だけで行います。pnpm 11.0 以降は、`deploy`、`clean`、`setup`、`rebuild`、`tasks` の名前のスクリプトを組み込みコマンドの代わりに実行するため、`pnpm --filter X deploy <dir>` が本番デプロイになることがあります。
+
+- 本番へのデプロイは GitHub Actions と GitHub Environment の secret でだけ行います。Cloudflare なら Environment `cloudflare` に secret `CLOUDFLARE_API_TOKEN` と var `CLOUDFLARE_ACCOUNT_ID` を置きます。デプロイのワークフローは `workflow_dispatch` だけで起動し、main への push や schedule など自動のトリガーを付けません。デプロイはマージで自動では走らず、手動の実行です。雛形は `philtzjp/startingpoint` の `templates/deploy.yml` です。
+- `deploy` など pnpm の組み込みコマンド名のスクリプトを作りません。アプリの本番用スクリプトは `ship` にし、先頭で `startingpoint-require-ci`（`@startingpoint/config` の bin）を呼びます。GITHUB_ACTIONS が true でなく、トークンが空なら終了します。ルートの package.json に本番用スクリプトを置きません。
+- リモートの DB のマイグレーションは CI でだけ実行します。Cloudflare Worker の `ship` は、リモートのマイグレーションのあとに `wrangler deploy` を実行します。
+
+  ```json
+  "ship": "startingpoint-require-ci && wrangler d1 migrations apply <DB 名> --remote && wrangler deploy"
+  ```
+
+- 組み込みの `deploy` を使うときは `pnpm pm deploy` と書きます。
+- wrangler の設定に `account_id` を書きません。CI が `CLOUDFLARE_ACCOUNT_ID` を渡します。
+- 確認は、ロールバック不可能な作業に限ります。エージェントも deploy ワークフローの `workflow_dispatch` を実行してかまいません。エージェントがすでに実行できる操作（`pulumi up` や、Actions の `workflow_dispatch` によるデプロイなど）の許可を求めても、何も増えません。守りは確認ではなく、上の技術的な規則に置きます。
+
 ### gitignore
 
-入れたスキルはコミットしません。`.gitignore` に次がなければ、追加をユーザーに提案してください。追加は github スキルの手順で PR にします。
+入れたスキルはコミットしません。`.gitignore` に次がなければ、追加してください。追加は github スキルの手順で PR にします。
 
 ```gitignore
 .agents/skills/
@@ -66,7 +82,7 @@ skills-lock.json
 DISABLE_TELEMETRY=1 vp dlx skills list -g
 ```
 
-残っていれば、ユーザーの許可を得てから外します。
+残っていれば外します。
 
 ```sh
 DISABLE_TELEMETRY=1 vp dlx skills remove -g -y <スキル名>
@@ -94,7 +110,7 @@ DISABLE_TELEMETRY=1 vp dlx skills remove -g -y <スキル名>
 
 ### リポジトリに残った写しを移行する
 
-`.agents/skills/` や `.claude/skills/` に、philtzjp/skills と同じ名前のスキルがコミットされていることがあります。見つけたら、次の手順で移行を提案してください。移行は github スキルの手順で PR にします。ユーザーの確認なしに削除しないでください。
+`.agents/skills/` や `.claude/skills/` に、philtzjp/skills と同じ名前のスキルがコミットされていることがあります。見つけたら、次の手順で移行してください。移行は github スキルの手順で PR にします。
 
 1. 上流と中身を比べます。
 
@@ -102,7 +118,7 @@ DISABLE_TELEMETRY=1 vp dlx skills remove -g -y <スキル名>
    curl -fsSL https://raw.githubusercontent.com/philtzjp/skills/main/.agents/skills/<スキル名>/SKILL.md | diff - .agents/skills/<スキル名>/SKILL.md
    ```
 
-   違いがあれば、削除する前にユーザーに見せてください。他のリポジトリでも役立つ改変なら、4 の手順で philtzjp/skills に提案します。そのリポジトリだけの事情なら、AGENTS.md に規約として書きます。
+   違いがあれば、削除する前に内容を PR 本文に残します。他のリポジトリでも役立つ改変なら、4 の手順で philtzjp/skills に提案します。そのリポジトリだけの事情なら、AGENTS.md に規約として書きます。
 
 2. コミットされた写し、`.claude/skills/` のリンク、AGENTS.md のスキル表の行、写しや同期を前提にした記述を削除します。philtzjp/skills にない、そのリポジトリ固有のスキルは残します。
 3. `scripts/refresh-skills.sh` や `.cursor/environment.json` の `start` のように、スキルを写したり同期したりする仕組みがあれば、1 のコマンドに置き換えます。Cursor のクラウドのエージェントは起動のたびに環境が空になるので、`start` でスキルを入れます。
@@ -123,17 +139,17 @@ philtzjp/skills にあるスキルの一覧は次で確認できます。
 DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills --list
 ```
 
-- hono、db、e2etest、analytics、errorpage などは、実際にその作業をするときに足します。「いつか使うかもしれない」段階では入れません。ユーザーの許可を得てから、1 のコマンドに `-s <スキル名>` を足して実行してください。
+- hono、db、e2etest、analytics、errorpage などは、実際にその作業をするときに足します。「いつか使うかもしれない」段階では入れません。1 のコマンドに `-s <スキル名>` を足して実行してください。
 - E2E テストは [e2e](https://e2e.com/) で書きます。書くときは `-s e2etest -s e2e` と 2 つ足してください。e2etest に Philtz の方針が、e2e に e2e の使い方が書いてあります。
 - そのリポジトリでいつも使うなら、`package.json` の `skills` スクリプトか AGENTS.md のコマンドに `-s <スキル名>` を足す PR を出します。
 - 入れたスキルを直接編集しないでください。次に入れたときに上書きされ、他のメンバーにも届きません。
-- スキルと違うやり方をとるなら、理由をユーザーに説明し、合意を得てから進めてください。
-- 他のメンバーや他の作業にも役立つ改良なら、ユーザーの許可を得て philtzjp/skills に Issue を起票します。同じ内容の Issue があれば、そこにコメントします。書式は github スキルに従います。
+- スキルと違うやり方をとるなら、理由を PR 本文に書いてください。
+- 他のメンバーや他の作業にも役立つ改良なら、philtzjp/skills に Issue を起票します。同じ内容の Issue があれば、そこにコメントします。書式は github スキルに従います。
 - この START.md の手順についての提案は、philtzjp/startingpoint に起票します。
 
 ## 5. AGENTS.md に案内を置く
 
-作業対象リポジトリの AGENTS.md に次の案内がなければ、追加をユーザーに提案してください。一度入れておけば、次からはユーザーがこの手順を貼り付けなくても、エージェントが自分で読みます。
+作業対象リポジトリの AGENTS.md に次の案内がなければ、追加してください。一度入れておけば、次からはユーザーがこの手順を貼り付けなくても、エージェントが自分で読みます。
 
 ````markdown
 ## 開発ルール
@@ -147,6 +163,12 @@ DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills --list
 ```sh
 vp run skills
 ```
+
+## デプロイ
+
+ロールバック不可能な作業のみ確認を行う。ビルドステップがデプロイを含む場合などに注意し、意図せぬ変更によるダウンタイムを発生させないように心がけつつ、コンテキスト的に、自律的な作業を求められている・包括的な許可を与えられていると判断できる場合は作業を継続する。
+
+エージェントがすでに実行できる操作（`pulumi up` や、Actions の `workflow_dispatch` によるデプロイなど）の許可を求めても、何も増えません。守りは確認ではなく、次の技術的な規則に置きます。デプロイのワークフローは `workflow_dispatch` の手動実行だけです。方針は START.md の「デプロイの方針」に従います。
 ````
 
 `package.json` に `skills` スクリプトがないリポジトリでは、次のコマンドを AGENTS.md に置きます。
@@ -172,9 +194,9 @@ commit-msg hook は、conventions スキルの検査器を呼び、philtzjp/.git
 - `.vite-hooks/commit-msg`、`.githooks/commit-msg`、`lefthook.yaml` の commit-msg のどれかがあり、`.agents/skills/conventions/cli.mjs` を呼んでいなければ、古い hook です。
 - リポジトリに `.github/conventions.yml` があっても、置き換えてかまいません。検査器はそのファイルを優先して読みます。
 
-古い hook を見つけたら、ユーザーに伝え、次の手順で直す PR を提案してください。直すのはユーザーの許可を得てからで、github スキルの手順で PR にします。
+古い hook を見つけたら、次の手順で直す PR を出してください。github スキルの手順で PR にします。
 
-1. 古い hook にあって正本の規約にない規則がないか、hook の中身を読んで確かめます。あれば、消す前にユーザーに見せてください。他のリポジトリでも要る規則なら、philtzjp/.github の `conventions.yml` を直す Issue を起票します。そのリポジトリだけの規則なら、扱いをユーザーと相談します。hook に規則を書き足して残さないでください。
+1. 古い hook にあって正本の規約にない規則がないか、hook の中身を読んで確かめます。あれば、消す前に内容を PR 本文に残してください。他のリポジトリでも要る規則なら、philtzjp/.github の `conventions.yml` を直す Issue を起票します。そのリポジトリだけの規則なら、AGENTS.md に規約として書きます。hook に規則を書き足して残さないでください。
 2. 正本の hook を取得して置き換えます。
 
    ```sh
@@ -186,7 +208,7 @@ commit-msg hook は、conventions スキルの検査器を呼び、philtzjp/.git
    hook を `.githooks/` に置いているリポジトリでは、`.vite-hooks/` に移します。参照している README や AGENTS.md の記述も直してください。lefthook のリポジトリでは、`lefthook.yaml` の commit-msg の `run` を `node .agents/skills/conventions/cli.mjs commit-msg {1}` にします。
 
 3. `package.json` の `skills` スクリプトか AGENTS.md のスキルを入れるコマンドに `-s conventions` を足し、実行して検査器を入れます。
-4. 直したコミットが新しい hook を通ることを確かめます。`git commit --allow-empty -m "feat: scope なし"` のように規約に反するメッセージが止まることも確かめ、止まらなければ PR を出さずにユーザーに報告してください。
+4. 直したコミットが新しい hook を通ることを確かめます。`git commit --allow-empty -m "feat: scope なし"` のように規約に反するメッセージが止まることも確かめ、止まらなければ PR を出さずに原因を調べ、直せないときだけ報告してください。
 
 ## 7. あとは github スキルに従う
 
@@ -196,4 +218,4 @@ Git と GitHub の操作は、github スキルに従ってください。最初�
 - 開始前では、git hook を有効にします。
 - author と committer では、コミットが誰のものか正しく記録されるようアドレスを確認します。
 
-判断に迷ったら作業を止め、ユーザーに確認してください。
+ロールバック不可能な作業のみ確認を行う。ビルドステップがデプロイを含む場合などに注意し、意図せぬ変更によるダウンタイムを発生させないように心がけつつ、コンテキスト的に、自律的な作業を求められている・包括的な許可を与えられていると判断できる場合は作業を継続する。

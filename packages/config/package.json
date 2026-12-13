@@ -2,7 +2,11 @@
   "name": "@startingpoint/config",
   "version": "0.1.0",
   "license": "MIT",
+  "bin": {
+    "startingpoint-require-ci": "./bin/require-ci.mjs"
+  },
   "files": [
+    "bin",
     "dist",
     "tsconfig.json",
     "fallow.jsonc"

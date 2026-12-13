@@ -23,6 +23,14 @@ describe("philtz", () => {
     expect(config.lint?.rules?.["no-comments/disallowComments"]).toBeDefined();
   });
 
+  it("does not define default tasks named after pnpm built-in commands", () => {
+    const names = Object.keys(philtz().run?.tasks ?? {});
+
+    for (const reserved of ["deploy", "clean", "setup", "rebuild", "tasks"]) {
+      expect(names).not.toContain(reserved);
+    }
+  });
+
   it("merges run.tasks without dropping default tasks", () => {
     const config = philtz({
       run: {
