@@ -14,6 +14,7 @@ const DEFAULT_NO_COMMENTS_ALLOW: readonly string[] = [
   String.raw`v8 ignore (?:start|stop|next|file|if|else)\b`,
   "@vite-ignore $",
   "/ <reference (?:types|path|lib)=",
+  "/usr/bin/env node$",
 ];
 
 const DEFAULT_STAGED: Record<string, string> = {
