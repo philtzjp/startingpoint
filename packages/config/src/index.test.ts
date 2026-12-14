@@ -1,3 +1,4 @@
+import { defineConfig as defineVitePlusConfig } from "vite-plus";
 import { describe, expect, it } from "vite-plus/test";
 
 import { defineConfig, philtz } from "./index.ts";
@@ -118,6 +119,27 @@ describe("defineConfig", () => {
     });
 
     expect(config.defaultPackage).toBe("apps/example");
+  });
+
+  it("adds the Vite+ plugins without wrapping in the defineConfig of vite-plus", () => {
+    const names = (plugins: unknown[] | undefined): string[] =>
+      (plugins ?? []).flatMap((plugin) =>
+        typeof plugin === "object" && plugin !== null && "name" in plugin
+          ? [String(plugin.name)]
+          : [],
+      );
+    const userPlugin = { name: "user-plugin" };
+
+    const config = defineConfig({ plugins: [userPlugin] });
+
+    expect(names(config.plugins)).toEqual([
+      "vite-plus:vitest-resolver",
+      "vite-plus:auto-inline-matcher-deps",
+      "vite-plus:coverage-version-guard",
+      "vite-plus:vitest-cache-paths",
+      "user-plugin",
+    ]);
+    expect(names(defineVitePlusConfig(config).plugins)).toEqual(names(config.plugins));
   });
 
   it("keeps philtz as a deprecated alias of defineConfig", () => {
