@@ -1,0 +1,361 @@
+{
+  "categories": {
+    "typescript": "TypeScript のアプリとライブラリ。Vite+ と pnpm ワークスペースで動かす",
+    "swift": "Swift のアプリ。操作は Vite+ に揃え、ビルドは xcodebuild で行う",
+    "native": "C++ や Rust のネイティブのアプリやプラグイン。操作は Vite+ に揃える",
+    "rust": "Rust が中心で Vite+ を使わないもの",
+    "cpp": "C++ が中心で Vite+ を使わないもの",
+    "infrastructure": "外部サービスの設定やサーバーの構成を管理するもの",
+    "meta": "テンプレート、スキル、組織の設定のように、ほかのリポジトリのためのもの",
+    "content": "コードではなく、文書や素材そのものを置くもの"
+  },
+  "rules": [
+    {
+      "id": "repository-file",
+      "level": "warning",
+      "categories": "all",
+      "description": ".github/repository.yml に区分と公開範囲を書く"
+    },
+    {
+      "id": "visibility",
+      "level": "warning",
+      "categories": "all",
+      "description": ".github/repository.yml の公開範囲が GitHub の公開範囲と一致する。CI の中でだけ GitHub に問い合わせる"
+    },
+    {
+      "id": "agents-md",
+      "level": "warning",
+      "categories": "all",
+      "description": "AGENTS.md があり、START.md の案内と決まった節を持つ"
+    },
+    {
+      "id": "claude-md",
+      "level": "warning",
+      "categories": "all",
+      "description": "CLAUDE.md を置かない。エージェント向けの規約は AGENTS.md だけに書く"
+    },
+    {
+      "id": "readme",
+      "level": "warning",
+      "categories": "all",
+      "description": "public のリポジトリは README.md を置き、private のリポジトリは置かない"
+    },
+    {
+      "id": "license",
+      "level": "warning",
+      "categories": "all",
+      "description": "public のリポジトリは LICENSE を置く"
+    },
+    {
+      "id": "gitignore-skills",
+      "level": "warning",
+      "categories": "all",
+      "description": ".gitignore で入れたスキルと skills-lock.json を無視する"
+    },
+    {
+      "id": "pull-request-ci",
+      "level": "warning",
+      "categories": "all",
+      "description": "pull_request で動く CI のワークフローがある"
+    },
+    {
+      "id": "actions-pinned",
+      "level": "warning",
+      "categories": "all",
+      "description": "uses は 40 文字のコミット SHA で固定し、philtzjp の外のものには版のコメントを付ける"
+    },
+    {
+      "id": "release-workflows",
+      "level": "warning",
+      "categories": "all",
+      "description": "デプロイ、TestFlight、リリースのワークフローは workflow_dispatch だけで起動する"
+    },
+    {
+      "id": "reusable-ci-version",
+      "level": "warning",
+      "categories": "all",
+      "description": "philtzjp/.github の Reusable Workflow を最新の SHA で呼ぶ"
+    },
+    {
+      "id": "commit-msg-hook",
+      "level": "warning",
+      "categories": "all",
+      "description": "commit-msg hook が conventions スキルの検査器を呼ぶ"
+    },
+    {
+      "id": "git-hooks",
+      "level": "warning",
+      "categories": ["typescript", "swift", "native", "infrastructure", "meta"],
+      "requires": "package-json",
+      "description": ".vite-hooks の hook が startingpoint の正本と同じ"
+    },
+    {
+      "id": "forbidden-tools",
+      "level": "warning",
+      "categories": "all",
+      "description": "turbo、Biome、lefthook を使わない"
+    },
+    {
+      "id": "markdown-files",
+      "level": "warning",
+      "categories": ["typescript", "swift", "native", "rust", "cpp", "infrastructure", "meta"],
+      "description": "決まった場所のほかに Markdown の文書を置かない。仕様はコードそのものにする"
+    },
+    {
+      "id": "file-names",
+      "level": "warning",
+      "categories": ["typescript", "swift", "native", "rust", "cpp", "infrastructure", "meta"],
+      "description": "ソースのファイル名は kebab-case にする。フレームワークが求める名前は例外にする"
+    },
+    {
+      "id": "package-json",
+      "level": "warning",
+      "categories": ["typescript", "swift", "native"],
+      "description": "ルートに package.json を置く"
+    },
+    {
+      "id": "package-manager",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "devEngines で pnpm の版を固定し、packageManager を書かない"
+    },
+    {
+      "id": "node-version",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "engines.node を決まった範囲にする"
+    },
+    {
+      "id": "exact-versions",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "依存の版を完全に固定する。workspace: と catalog: と URL は除く"
+    },
+    {
+      "id": "reserved-script-names",
+      "level": "error",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "pnpm の組み込みコマンドと同じ名前のスクリプトを作らない"
+    },
+    {
+      "id": "script-names",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "スクリプトの名前は決まった一覧から選ぶ。ほかの名前は .github/repository.yml に理由と一緒に書く"
+    },
+    {
+      "id": "production-script",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "deploy:production はアプリにだけ置き、startingpoint-require-ci から始める"
+    },
+    {
+      "id": "package-names",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "ワークスペースのパッケージの名前を @<リポジトリ名>/<名前> にする"
+    },
+    {
+      "id": "vite-config",
+      "level": "warning",
+      "categories": ["typescript", "swift", "native", "infrastructure", "meta"],
+      "requires": "package-json",
+      "description": "vite.config.ts で @startingpoint/config の defineConfig() を使う"
+    },
+    {
+      "id": "tsconfig",
+      "level": "warning",
+      "categories": ["typescript", "swift", "native", "infrastructure", "meta"],
+      "requires": "package-json",
+      "description": "tsconfig.json が @startingpoint/config/tsconfig を継承し、packages/tsconfig を置かない"
+    },
+    {
+      "id": "fallow-config",
+      "level": "warning",
+      "categories": ["typescript", "swift", "native", "infrastructure", "meta"],
+      "requires": "package-json",
+      "description": ".fallowrc.jsonc が @startingpoint/config/fallow を継承する"
+    }
+  ],
+  "agents_md": {
+    "pointer": "https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md",
+    "sections": ["## 開発ルール", "## コメント", "## デプロイ"]
+  },
+  "gitignore_skills": [
+    [".agents/skills/", ".agents/skills/*", ".agents/skills"],
+    [".claude/skills/", ".claude/skills/*", ".claude/skills"],
+    ["skills-lock.json", "/skills-lock.json"]
+  ],
+  "license_files": ["LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING"],
+  "reusable_ci": {
+    "repository": "philtzjp/.github",
+    "sha": "508d38bb5cb1fe30de172d1a640bb747a96e2ffa"
+  },
+  "release_workflows": {
+    "name_pattern": "deploy|release|ship|publish|testflight|production",
+    "command_pattern": "(?:pnpm|vp) run (?:ship|deploy:production)|wrangler deploy|gh release create|xcrun altool|fastlane",
+    "allowed_triggers": ["workflow_dispatch", "workflow_call"]
+  },
+  "hooks": {
+    "commit_msg_files": [
+      ".vite-hooks/commit-msg",
+      ".githooks/commit-msg",
+      ".husky/commit-msg",
+      "lefthook.yml",
+      "lefthook.yaml"
+    ],
+    "conventions_cli": ".agents/skills/conventions/cli.mjs",
+    "canonical": {
+      ".vite-hooks/commit-msg": "1f6be7e309943acc6ed36f13e4b7a8463879452facbe0fab1235e756c8180483",
+      ".vite-hooks/pre-commit": "28f05e834dd3a81700a497882956587c77d09f634e4c25cb35365164f3d54aec",
+      ".vite-hooks/pre-push": "a3a40bd41d8073d7c37284baf75f779af81c2ad9893fd6c96dd2b8fe9351d232"
+    },
+    "source": "https://raw.githubusercontent.com/philtzjp/startingpoint/main/"
+  },
+  "forbidden_tools": {
+    "files": [
+      "turbo.json",
+      "biome.json",
+      "biome.jsonc",
+      "lefthook.yml",
+      "lefthook.yaml",
+      ".lefthook.yml"
+    ],
+    "dependencies": ["turbo", "@biomejs/biome", "lefthook"]
+  },
+  "markdown_files": {
+    "allowed": [
+      "README.md",
+      "AGENTS.md",
+      "LICENSE.md",
+      ".github/**",
+      ".agents/skills/**",
+      ".claude/skills/**",
+      "apps/*/content/**"
+    ]
+  },
+  "file_names": {
+    "extensions": [
+      "ts",
+      "tsx",
+      "mts",
+      "cts",
+      "js",
+      "jsx",
+      "mjs",
+      "cjs",
+      "vue",
+      "css",
+      "scss",
+      "swift",
+      "rs"
+    ],
+    "ignored": [
+      "node_modules/**",
+      "**/node_modules/**",
+      ".agents/**",
+      ".claude/**",
+      "**/dist/**",
+      "**/.nuxt/**",
+      "**/.output/**",
+      "vendor/**",
+      "third_party/**"
+    ],
+    "segment": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    "route_segment": "^\\[{1,2}(?:\\.{3})?[A-Za-z0-9_-]+\\]{1,2}$",
+    "exceptions": [
+      {
+        "extensions": ["vue", "tsx", "jsx"],
+        "pattern": "^[A-Z][A-Za-z0-9]*$",
+        "reason": "Vue と React のコンポーネントは PascalCase にする"
+      },
+      {
+        "extensions": ["swift"],
+        "pattern": "^[A-Za-z][A-Za-z0-9]*(?:\\+[A-Z][A-Za-z0-9]*)?$",
+        "reason": "Swift の型のファイルは型の名前にし、Xcode が作る <名前>App.swift もそのままにする"
+      },
+      {
+        "extensions": ["rs"],
+        "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$",
+        "reason": "Rust のモジュールは snake_case にする"
+      },
+      {
+        "extensions": ["ts", "js", "vue"],
+        "pattern": "^(?:app|error)$|^\\[{1,2}(?:\\.{3})?[A-Za-z0-9_-]+\\]{1,2}$",
+        "reason": "Nuxt の app.vue と error.vue と動的なルートの名前"
+      },
+      {
+        "extensions": ["ts", "js"],
+        "pattern": "^use[A-Z][A-Za-z0-9]*$",
+        "reason": "Vue と Nuxt の composable は use から始まる camelCase にする"
+      }
+    ]
+  },
+  "package_manager": {
+    "name": "pnpm",
+    "version": "12.29.0",
+    "field_required_by": ["turbo"]
+  },
+  "node_engine": ">=26.13.1",
+  "dependency_fields": ["dependencies", "devDependencies", "optionalDependencies"],
+  "scripts": {
+    "reserved": ["deploy", "clean", "setup", "rebuild", "tasks", "publish", "pack", "install"],
+    "root": [
+      "dev",
+      "build",
+      "test",
+      "check",
+      "verify",
+      "typecheck",
+      "skills",
+      "postinstall",
+      "prepare"
+    ],
+    "package": ["dev", "build", "test", "deploy:production", "typecheck", "postinstall"],
+    "by_category": {
+      "swift": {
+        "root": [],
+        "package": ["start"]
+      },
+      "rust": {
+        "root": ["lint", "format"],
+        "package": ["lint", "format"]
+      },
+      "cpp": {
+        "root": ["lint", "format"],
+        "package": ["lint", "format"]
+      }
+    },
+    "production_guard": "startingpoint-require-ci",
+    "production": "deploy:production",
+    "renamed": {
+      "ship": "deploy:production"
+    }
+  },
+  "configs": {
+    "vite": {
+      "file": "vite.config.ts",
+      "module": "@startingpoint/config",
+      "calls": ["defineConfig(", "philtz("],
+      "required_in": ["typescript", "swift", "native"]
+    },
+    "tsconfig": {
+      "file": "tsconfig.json",
+      "extends": ["@startingpoint/config/tsconfig", "@startingpoint/config/tsconfig.json"],
+      "forbidden_directory": "packages/tsconfig",
+      "required_in": ["typescript"]
+    },
+    "fallow": {
+      "files": [".fallowrc.jsonc", ".fallowrc.json"],
+      "extends": ["npm:@startingpoint/config/fallow", "npm:@startingpoint/config/fallow.jsonc"],
+      "required_in": ["typescript"]
+    }
+  }
+}

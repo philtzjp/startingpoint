@@ -58,7 +58,7 @@ Only files that must live in a repository are included here. Rules and procedure
 <summary>Shared packages</summary>
 <br>
 
-- `@startingpoint/config` (`packages/config`): Provides the `philtz()` Vite+ preset helper, shared `tsconfig.json` (`@startingpoint/config/tsconfig`), and shared `fallow.jsonc` (`@startingpoint/config/fallow`).
+- `@startingpoint/config` (`packages/config`): Provides the `defineConfig()` Vite+ preset, the `startingpoint-check-repository` and `startingpoint-require-ci` bins, the repository rules (`@startingpoint/config/repository/spec.json`), shared `tsconfig.json` (`@startingpoint/config/tsconfig`), and shared `fallow.jsonc` (`@startingpoint/config/fallow`).
 - `@startingpoint/runtime` (`packages/runtime`): Zero-dependency runtime utilities with subpath exports `./env`, `./error`, and `./log` (OpenTelemetry-compatible JSON logging, value-based secret redaction, `AppError` with cause-chain serialization, and RFC 9457 Problem Details).
 - Both packages are distributed as `.tgz` assets on GitHub Releases rather than published to npm.
 
@@ -82,7 +82,7 @@ Only files that must live in a repository are included here. Rules and procedure
 
 ```text
 .
-├── .github/workflows/  # Release workflow for packing .tgz assets
+├── .github/workflows/  # PR CI and the manual release workflow
 ├── .vite-hooks/        # commit-msg, pre-commit, pre-push
 ├── .fallowrc.jsonc     # fallow configuration extending packages/config
 ├── .gitignore          # Ignores installed skills and build outputs
@@ -97,7 +97,7 @@ Only files that must live in a repository are included here. Rules and procedure
 ├── README.md
 ├── START.md            # Canonical pre-work guide (excluded from new repos)
 ├── tsconfig.json
-└── vite.config.ts      # Vite+ configuration using philtz()
+└── vite.config.ts      # Vite+ configuration using defineConfig()
 ```
 
 </details>
@@ -165,7 +165,7 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 <summary>共有パッケージ</summary>
 <br>
 
-- `@startingpoint/config` は、`vite.config.ts` 用の `philtz()` プリセット、`@startingpoint/config/tsconfig`、`@startingpoint/config/fallow` を提供します。
+- `@startingpoint/config` は、`vite.config.ts` 用の `defineConfig()`、bin の `startingpoint-check-repository` と `startingpoint-require-ci`、構成の決まり（`@startingpoint/config/repository/spec.json`）、`@startingpoint/config/tsconfig`、`@startingpoint/config/fallow` を提供します。
 - `@startingpoint/runtime` は、監視ベンダー SDK に依存しない `./env`、`./error`、`./log` をサブパス export で提供します。
 - 両パッケージは npm へ公開せず、GitHub Releases の `.tgz` 資産として配布します。
 
@@ -189,7 +189,7 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 
 ```text
 .
-├── .github/workflows/  # .tgz 配布物を生成するリリース workflow
+├── .github/workflows/  # PR の CI と手動で動かすリリース workflow
 ├── .vite-hooks/        # commit-msg、pre-commit、pre-push
 ├── .fallowrc.jsonc     # packages/config を継承する fallow 設定
 ├── .gitignore          # 導入したスキルとビルド生成物を無視する設定
@@ -204,7 +204,7 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 ├── README.md
 ├── START.md            # 作業前手順の正本。新規リポジトリでは除外
 ├── tsconfig.json
-└── vite.config.ts      # philtz() を使う Vite+ の設定
+└── vite.config.ts      # defineConfig() を使う Vite+ の設定
 ```
 
 </details>

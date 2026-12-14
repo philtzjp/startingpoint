@@ -30,9 +30,9 @@ jobs:
       - name: Verify
         run: vp run verify
 
-      - name: Ship
+      - name: Deploy to production
         working-directory: apps/<app>
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm run ship
+        run: pnpm run deploy:production

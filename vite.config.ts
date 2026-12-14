@@ -1,5 +1,13 @@
-import { defineConfig } from "vite-plus";
+import { defineConfig } from "./packages/config/src/index.ts";
 
-import { philtz } from "./packages/config/src/index.ts";
-
-export default defineConfig(philtz());
+export default defineConfig({
+  run: {
+    tasks: {
+      repository: {
+        command:
+          "vp run --filter @startingpoint/config build && node packages/config/bin/check-repository.mjs",
+        cache: false,
+      },
+    },
+  },
+});

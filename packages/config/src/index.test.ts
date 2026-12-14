@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { philtz } from "./index.ts";
+import { defineConfig, philtz } from "./index.ts";
 
-describe("philtz", () => {
+describe("defineConfig", () => {
   it("returns default Vite+ configuration when called without overrides", () => {
-    const config = philtz();
+    const config = defineConfig();
 
     expect(config.staged).toEqual({ "*": "vp check --fix" });
     expect(config.run?.tasks).toEqual({
       check: "vp check",
       fallow: "fallow",
-      verify: { command: [], dependsOn: ["check", "fallow"] },
+      repository: { command: "startingpoint-check-repository", cache: false },
+      verify: { command: [], dependsOn: ["check", "fallow", "repository"] },
     });
     expect(config.fmt).toEqual({
       sortImports: true,
@@ -24,7 +25,7 @@ describe("philtz", () => {
   });
 
   it("does not define default tasks named after pnpm built-in commands", () => {
-    const names = Object.keys(philtz().run?.tasks ?? {});
+    const names = Object.keys(defineConfig().run?.tasks ?? {});
 
     for (const reserved of ["deploy", "clean", "setup", "rebuild", "tasks"]) {
       expect(names).not.toContain(reserved);
@@ -32,7 +33,7 @@ describe("philtz", () => {
   });
 
   it("merges run.tasks without dropping default tasks", () => {
-    const config = philtz({
+    const config = defineConfig({
       run: {
         tasks: {
           build: "vp run -r build",
@@ -44,13 +45,30 @@ describe("philtz", () => {
     expect(config.run?.tasks).toEqual({
       check: "vp check",
       fallow: "fallow",
+      repository: { command: "startingpoint-check-repository", cache: false },
       build: "vp run -r build",
-      verify: { command: [], dependsOn: ["check", "fallow", "test"] },
+      verify: { command: [], dependsOn: ["repository", "check", "fallow", "test"] },
+    });
+  });
+
+  it("keeps check, fallow and repository in an overridden verify", () => {
+    const objectConfig = defineConfig({
+      run: { tasks: { verify: { command: [], dependsOn: ["test"] } } },
+    });
+    expect(objectConfig.run?.tasks?.["verify"]).toEqual({
+      command: [],
+      dependsOn: ["check", "fallow", "repository", "test"],
+    });
+
+    const commandConfig = defineConfig({ run: { tasks: { verify: "vp test" } } });
+    expect(commandConfig.run?.tasks?.["verify"]).toEqual({
+      command: "vp test",
+      dependsOn: ["check", "fallow", "repository"],
     });
   });
 
   it("merges staged objects and supports staged functions", () => {
-    const objectConfig = philtz({
+    const objectConfig = defineConfig({
       staged: { "*.rs": "cargo fmt --check" },
     });
     expect(objectConfig.staged).toEqual({
@@ -59,12 +77,12 @@ describe("philtz", () => {
     });
 
     const stagedFn = () => "vp check";
-    const fnConfig = philtz({ staged: stagedFn });
+    const fnConfig = defineConfig({ staged: stagedFn });
     expect(fnConfig.staged).toBe(stagedFn);
   });
 
   it("merges fmt and lint options, rules, and deduplicates jsPlugins by name", () => {
-    const config = philtz({
+    const config = defineConfig({
       fmt: { semi: false },
       lint: {
         ignorePatterns: ["generated/**"],
@@ -95,10 +113,14 @@ describe("philtz", () => {
   });
 
   it("preserves arbitrary top-level Vite+ config fields", () => {
-    const config = philtz({
+    const config = defineConfig({
       defaultPackage: "apps/example",
     });
 
     expect(config.defaultPackage).toBe("apps/example");
+  });
+
+  it("keeps philtz as a deprecated alias of defineConfig", () => {
+    expect(philtz).toBe(defineConfig);
   });
 });
