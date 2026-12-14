@@ -378,6 +378,42 @@ describe("checkRepository", () => {
     expect(rulesOf(result)).toEqual(["warning:release-workflows"]);
   });
 
+  it("does not treat dry-run commands in pull request CI as release workflows", async () => {
+    const result = await run({
+      ".github/workflows/ci.yml": [
+        "on:",
+        "  pull_request:",
+        "jobs:",
+        "  verify:",
+        "    steps:",
+        "      - run: pnpm exec wrangler deploy --dry-run --outdir out",
+        "      - run: |",
+        "          pnpm exec wrangler deploy \\",
+        "            --dry-run",
+        "",
+      ].join("\n"),
+    });
+
+    expect(rulesOf(result)).toEqual([]);
+  });
+
+  it("treats pull request workflows that deploy without dry-run as release workflows", async () => {
+    const result = await run({
+      ".github/workflows/ci.yml": [
+        "on:",
+        "  pull_request:",
+        "jobs:",
+        "  verify:",
+        "    steps:",
+        "      - run: pnpm exec wrangler deploy --dry-run --outdir out",
+        "      - run: pnpm exec wrangler deploy",
+        "",
+      ].join("\n"),
+    });
+
+    expect(rulesOf(result)).toEqual(["warning:release-workflows"]);
+  });
+
   it("checks the hooks", async () => {
     const result = await run({
       ".vite-hooks/commit-msg": "exit 0\n",

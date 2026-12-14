@@ -16,6 +16,8 @@ const USES = /^\s*(?:-\s+)?uses:\s*["']?([^"'\s#]+)["']?\s*(?:#\s*(\S.*))?$/;
 const SHA = /^[0-9a-f]{40}$/;
 const VERSION_COMMENT = /^v?\d/;
 const REUSABLE = /^([^/]+\/[^/]+)\/\.github\/workflows\/[^@]+@(.+)$/;
+const LINE_CONTINUATION = /\\\n\s*/g;
+const DRY_RUN = /\s--dry-run\b/;
 
 function triggersOf(on: unknown): string[] {
   if (typeof on === "string") {
@@ -84,6 +86,14 @@ const actionsPinned: Check = (context) =>
       return message === undefined ? [] : [problem(message, path)];
     });
 
+function runsReleaseCommand(text: string, command_pattern: string): boolean {
+  const commands = new RegExp(command_pattern);
+  return text
+    .replace(LINE_CONTINUATION, " ")
+    .split("\n")
+    .some((line) => commands.test(line) && !DRY_RUN.test(line));
+}
+
 function isRelease(workflow: Workflow, context: Context): boolean {
   const { name_pattern, command_pattern } = context.spec.release_workflows;
   const names = new RegExp(name_pattern, "i");
@@ -91,7 +101,7 @@ function isRelease(workflow: Workflow, context: Context): boolean {
   return (
     names.test(fileName) ||
     names.test(workflow.name) ||
-    new RegExp(command_pattern).test(workflow.text)
+    runsReleaseCommand(workflow.text, command_pattern)
   );
 }
 
