@@ -1,4 +1,4 @@
-import type { UserConfig } from "vite-plus";
+import { defineConfig as defineVitePlusConfig, type UserConfig } from "vite-plus";
 
 type StagedConfig = NonNullable<UserConfig["staged"]>;
 type RunConfig = NonNullable<UserConfig["run"]>;
@@ -129,13 +129,13 @@ export type ConfigOverrides = UserConfig;
 
 export function defineConfig(overrides: ConfigOverrides = {}): UserConfig {
   const { staged, run, fmt, lint, ...rest } = overrides;
-  return {
+  return defineVitePlusConfig({
     ...rest,
     staged: mergeStaged(staged),
     run: mergeRun(run),
     fmt: mergeFmt(fmt),
     lint: mergeLint(lint),
-  };
+  });
 }
 
 /** @deprecated Use defineConfig. */
