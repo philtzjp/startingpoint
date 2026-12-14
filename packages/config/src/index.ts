@@ -15,16 +15,23 @@ const DEFAULT_NO_COMMENTS_ALLOW: readonly string[] = [
   "@vite-ignore $",
   "/ <reference (?:types|path|lib)=",
   "/usr/bin/env node$",
+  String.raw`^\* @deprecated Use \w+\. $`,
 ];
 
 const DEFAULT_STAGED: Record<string, string> = {
   "*": "vp check --fix",
 };
 
-const DEFAULT_TASKS: NonNullable<RunConfig["tasks"]> = {
+type Tasks = NonNullable<RunConfig["tasks"]>;
+type TaskDefinition = Tasks[string];
+
+const VERIFY_STEPS: readonly string[] = ["check", "fallow", "repository"];
+
+const DEFAULT_TASKS: Tasks = {
   check: "vp check",
   fallow: "fallow",
-  verify: { command: [], dependsOn: ["check", "fallow"] },
+  repository: { command: "startingpoint-check-repository", cache: false },
+  verify: { command: [], dependsOn: [...VERIFY_STEPS] },
 };
 
 const DEFAULT_FMT: FmtConfig = {
@@ -55,6 +62,18 @@ function mergeStaged(override: StagedConfig | undefined): StagedConfig {
   return { ...DEFAULT_STAGED, ...override };
 }
 
+function withVerifySteps(verify: TaskDefinition | undefined): TaskDefinition {
+  if (verify === undefined) {
+    return { command: [], dependsOn: [...VERIFY_STEPS] };
+  }
+  if (typeof verify === "string" || Array.isArray(verify)) {
+    return { command: verify, dependsOn: [...VERIFY_STEPS] };
+  }
+  const dependsOn = verify.dependsOn ?? [];
+  const missing = VERIFY_STEPS.filter((step) => !dependsOn.includes(step));
+  return { ...verify, dependsOn: [...missing, ...dependsOn] };
+}
+
 function mergeRun(override: RunConfig | undefined): RunConfig {
   const mergedTasks = {
     ...DEFAULT_TASKS,
@@ -62,7 +81,7 @@ function mergeRun(override: RunConfig | undefined): RunConfig {
   };
   return {
     ...override,
-    tasks: mergedTasks,
+    tasks: { ...mergedTasks, verify: withVerifySteps(mergedTasks["verify"]) },
   };
 }
 
@@ -106,9 +125,9 @@ function mergeLint(override: LintConfig | undefined): LintConfig {
   };
 }
 
-export type PhiltzOverrides = UserConfig;
+export type ConfigOverrides = UserConfig;
 
-export function philtz(overrides: PhiltzOverrides = {}): UserConfig {
+export function defineConfig(overrides: ConfigOverrides = {}): UserConfig {
   const { staged, run, fmt, lint, ...rest } = overrides;
   return {
     ...rest,
@@ -118,3 +137,9 @@ export function philtz(overrides: PhiltzOverrides = {}): UserConfig {
     lint: mergeLint(lint),
   };
 }
+
+/** @deprecated Use defineConfig. */
+export const philtz = defineConfig;
+
+/** @deprecated Use ConfigOverrides. */
+export type PhiltzOverrides = ConfigOverrides;

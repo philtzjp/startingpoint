@@ -15,7 +15,7 @@ Philtz のリポジトリで作業するエージェント向けの手順です�
 - どちらもなければ、既定の 4 つを入れます。
 
   ```sh
-  DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s turborepo -s conventions -y
+  DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s monorepo -s conventions -y
   ```
 
 conventions は、commit-msg hook が呼ぶ書式の検査器です。入れていないと、hook がコミットを止めます。
@@ -24,7 +24,7 @@ conventions は、commit-msg hook が呼ぶ書式の検査器です。入れて�
 
 - `npx skills` や `pnpm dlx skills` ではなく `vp dlx skills` を使ってください。[Vite+](https://viteplus.dev/) の `vp` がなければ、入れてください。
 - `skills experimental_install` は使わないでください。`.claude/skills` のリンクを作らないので、Claude Code からスキルが見えません。
-- 入れたら、github、japanese、turborepo の SKILL.md を `.agents/skills/<スキル名>/SKILL.md` から最後まで読んでから作業してください。
+- 入れたら、github、japanese、monorepo の SKILL.md を `.agents/skills/<スキル名>/SKILL.md` から最後まで読んでから作業してください。
 - 入れられなければ、原因を調べて直してください。直せないときだけ、状況を報告してください。
 
 ### ワークスペースと共有パッケージの標準方針
@@ -34,18 +34,43 @@ conventions は、commit-msg hook が呼ぶ書式の検査器です。入れて�
 - タスクの実行は `vp run` を使い、テストは `vp test`、整形と lint と型検査と fallow の確認は `vp run verify` を使います。`turbo` は新しく入れません。
 - パッケージ名は `@<repo>/<pkg>` とします。`apps/*` にデプロイ可能なアプリを、`packages/*` に共有ライブラリを置きます。
 - 共通の設定は `@startingpoint/config`、ログとエラーと環境変数のランタイム部品は `@startingpoint/runtime` を使います。どちらも `philtzjp/startingpoint` の GitHub Releases に添付された `.tgz` をバージョン固定の URL で取得します。
-- `turborepo` スキルは pnpm ワークスペースと `apps/*` および `packages/*` の構成規約として読み込みます。まだ `turbo.json` を使っている移行前のリポジトリでは、移行するまで既存の構成を壊さない範囲で扱います。
+- `monorepo` スキルは pnpm ワークスペースと `apps/*` および `packages/*` の構成規約として読み込みます。まだ `turbo.json` を使っている移行前のリポジトリでは、移行するまで既存の構成を壊さない範囲で扱います。
+
+### 構成の決まり
+
+構成の決まりは `@startingpoint/config` の `repository/spec.json` が正本で、`startingpoint-check-repository` が確かめます。`defineConfig()` の `verify` に含まれるので、`vp run verify` のたびに動きます。error があるときだけ止まり、新しい決まりは warning で入れてから error に上げます。
+
+- `.github/repository.yml` に区分（`category`）と公開範囲（`visibility`）を書きます。区分は spec の `categories` から選びます。
+- 決まりに従えない事情があれば、`exemptions` に `rule`、`reason`、`expires`（YYYY-MM-DD）を書きます。`paths` で対象を絞れます。期限を過ぎた例外は error になります。
+- スクリプトの名前は一覧から選びます。ルートは `dev`、`build`、`test`、`check`、`verify`、`typecheck`、`skills`、`postinstall`、`prepare`、アプリとパッケージは `dev`、`build`、`test`、`deploy:production`、`typecheck`、`postinstall` です。Swift はアプリに `start`、Rust と C++ は `lint` と `format` を足せます。ほかの名前は `.github/repository.yml` の `scripts` に `name` と `reason` を書きます。
+- 依存の版は `^` や `~` を付けずに固定します。`workspace:`、`catalog:`、URL は除きます。
+- CLAUDE.md は置きません。README.md は public のリポジトリにだけ置き、private のリポジトリには置きません。
+- ソースのファイル名は kebab-case にします。Vue と React のコンポーネント、Swift の型、Rust のモジュール、Nuxt のルートと composable のようにフレームワークが求める名前は例外です。
+- 決まった場所のほかに Markdown の文書を増やしません。
+
+```yaml
+category: typescript
+visibility: private
+scripts:
+  - name: db:migrate:local
+    reason: 手元の D1 にマイグレーションを当てる
+exemptions:
+  - rule: markdown-files
+    reason: 移行中の設計メモ
+    expires: 2027-03-31
+    paths: [docs/design.md]
+```
 
 ### デプロイの方針
 
 本番へのデプロイは CI だけで行います。pnpm 11.0 以降は、`deploy`、`clean`、`setup`、`rebuild`、`tasks` の名前のスクリプトを組み込みコマンドの代わりに実行するため、`pnpm --filter X deploy <dir>` が本番デプロイになることがあります。
 
-- 本番へのデプロイは GitHub Actions と GitHub Environment の secret でだけ行います。Cloudflare なら Environment `cloudflare` に secret `CLOUDFLARE_API_TOKEN` と var `CLOUDFLARE_ACCOUNT_ID` を置きます。デプロイのワークフローは `workflow_dispatch` だけで起動し、main への push や schedule など自動のトリガーを付けません。デプロイはマージで自動では走らず、手動の実行です。雛形は `philtzjp/startingpoint` の `templates/deploy.yml` です。
-- `deploy` など pnpm の組み込みコマンド名のスクリプトを作りません。アプリの本番用スクリプトは `ship` にし、先頭で `startingpoint-require-ci`（`@startingpoint/config` の bin）を呼びます。GITHUB_ACTIONS が true でなく、トークンが空なら終了します。ルートの package.json に本番用スクリプトを置きません。
-- リモートの DB のマイグレーションは CI でだけ実行します。Cloudflare Worker の `ship` は、リモートのマイグレーションのあとに `wrangler deploy` を実行します。
+- 本番へのデプロイは GitHub Actions と GitHub Environment の secret でだけ行います。Cloudflare なら Environment `cloudflare` に secret `CLOUDFLARE_API_TOKEN` と var `CLOUDFLARE_ACCOUNT_ID` を置きます。本番のデプロイ、TestFlight、ライブラリの tag とリリースを含め、配信のワークフローは `workflow_dispatch` だけで起動し、push、tag、schedule、ラベル、PR のマージなど自動のトリガーを付けません。配信はマージで自動では走らず、手動の実行です。雛形は `philtzjp/startingpoint` の `templates/deploy.yml` です。
+- `deploy` など pnpm の組み込みコマンド名のスクリプトを作りません。アプリの本番用スクリプトは `deploy:production` にし、先頭で `startingpoint-require-ci`（`@startingpoint/config` の bin）を呼びます。GITHUB_ACTIONS が true でなく、トークンが空なら終了します。ルートの package.json に本番用スクリプトを置きません。
+- リモートの DB のマイグレーションは CI でだけ実行します。Cloudflare Worker の `deploy:production` は、リモートのマイグレーションのあとに `wrangler deploy` を実行します。
 
   ```json
-  "ship": "startingpoint-require-ci && wrangler d1 migrations apply <DB 名> --remote && wrangler deploy"
+  "deploy:production": "startingpoint-require-ci && wrangler d1 migrations apply <DB 名> --remote && wrangler deploy"
   ```
 
 - 組み込みの `deploy` を使うときは `pnpm pm deploy` と書きます。
@@ -96,17 +121,17 @@ DISABLE_TELEMETRY=1 vp dlx skills remove -g -y <スキル名>
 | ------------------------------------------------- | -------------------------------------------------- |
 | commit-and-git、issue-branch-pr-flow              | github                                             |
 | japanese-writing                                  | japanese                                           |
-| typescript-monorepo                               | turborepo                                          |
+| typescript-monorepo、turborepo                    | monorepo                                           |
 | api-design                                        | hono                                               |
 | data-migration                                    | db                                                 |
-| e2e-testing                                       | e2etest                                            |
+| e2e-testing、e2etest                              | e2e                                                |
 | google-analytics                                  | analytics                                          |
 | refresh-skills、skill-selection、skill-escalation | アーカイブ済み。代わりはなく、この START.md に従う |
 
 - 古いスキルと新しいスキルが食い違ったら、新しいスキルに従ってください。
 - 古いスキルを入れないでください。
 - アーカイブ済みのスキルの手順には従わないでください。
-- `turborepo` スキルに `turbo` や `@<org>/<pkg>` の記述が残っている場合は、新規リポジトリと移行済みのリポジトリでは `vp run` と `@<repo>/<pkg>` と `@startingpoint/*` を優先してください。
+- `monorepo` スキルに `turbo` や `@<org>/<pkg>` の記述が残っている場合は、新規リポジトリと移行済みのリポジトリでは `vp run` と `@<repo>/<pkg>` と `@startingpoint/*` を優先してください。
 
 ### リポジトリに残った写しを移行する
 
@@ -125,7 +150,7 @@ DISABLE_TELEMETRY=1 vp dlx skills remove -g -y <スキル名>
 
    ```json
    {
-     "start": "DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a cursor -s github -s japanese -s turborepo -s conventions -y"
+     "start": "DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a cursor -s github -s japanese -s monorepo -s conventions -y"
    }
    ```
 
@@ -139,8 +164,8 @@ philtzjp/skills にあるスキルの一覧は次で確認できます。
 DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills --list
 ```
 
-- hono、db、e2etest、analytics、errorpage などは、実際にその作業をするときに足します。「いつか使うかもしれない」段階では入れません。1 のコマンドに `-s <スキル名>` を足して実行してください。
-- E2E テストは [e2e](https://e2e.com/) で書きます。書くときは `-s e2etest -s e2e` と 2 つ足してください。e2etest に Philtz の方針が、e2e に e2e の使い方が書いてあります。
+- hono、db、e2e、analytics、errorpage などは、実際にその作業をするときに足します。「いつか使うかもしれない」段階では入れません。1 のコマンドに `-s <スキル名>` を足して実行してください。
+- E2E テストは [e2e](https://e2e.com/) で書きます。書くときは `-s e2e` を足してください。
 - そのリポジトリでいつも使うなら、`package.json` の `skills` スクリプトか AGENTS.md のコマンドに `-s <スキル名>` を足す PR を出します。
 - 入れたスキルを直接編集しないでください。次に入れたときに上書きされ、他のメンバーにも届きません。
 - スキルと違うやり方をとるなら、理由を PR 本文に書いてください。
@@ -168,20 +193,19 @@ vp run skills
 
 ロールバック不可能な作業のみ確認を行う。ビルドステップがデプロイを含む場合などに注意し、意図せぬ変更によるダウンタイムを発生させないように心がけつつ、コンテキスト的に、自律的な作業を求められている・包括的な許可を与えられていると判断できる場合は作業を継続する。
 
-エージェントがすでに実行できる操作（`pulumi up` や、Actions の `workflow_dispatch` によるデプロイなど）の許可を求めても、何も増えません。守りは確認ではなく、次の技術的な規則に置きます。デプロイのワークフローは `workflow_dispatch` の手動実行だけです。方針は START.md の「デプロイの方針」に従います。
+エージェントがすでに実行できる操作（`pulumi up` や、Actions の `workflow_dispatch` によるデプロイなど）の許可を求めても、何も増えません。守りは確認ではなく、次の技術的な規則に置きます。デプロイやリリースのワークフローは `workflow_dispatch` の手動実行だけです。方針は START.md の「デプロイの方針」に従います。
 ````
 
 `package.json` に `skills` スクリプトがないリポジトリでは、次のコマンドを AGENTS.md に置きます。
 
 ```sh
-DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s turborepo -s conventions -y
+DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s monorepo -s conventions -y
 ```
 
 - AGENTS.md がなければ作成します。
-- CLAUDE.md は作りません。Claude Code は v2.1.277 から、CLAUDE.md がなければ AGENTS.md を読みます。
-- `e2e init` のように、ツールが CLAUDE.md を作ることがあります。中身を AGENTS.md に移してから、CLAUDE.md を削除します。
-- CLAUDE.md が AGENTS.md へのシンボリックリンクなら、削除を提案します。CLAUDE.md が別のファイルなら、Claude Code はそちらを優先して読むので、同じ案内を追記します。
-- Bedrock、Vertex、Foundry 経由の Claude Code は、まだ AGENTS.md を読みません。これらを使うメンバーがいるリポジトリでは、CLAUDE.md のリンクを残します。
+- CLAUDE.md は置きません。Claude Code は v2.1.277 から、CLAUDE.md がなければ AGENTS.md を読みます。
+- CLAUDE.md があれば、シンボリックリンクでも別のファイルでも、中身を AGENTS.md に移してから削除します。`e2e init` のように、ツールが CLAUDE.md を作ることもあります。
+- Bedrock、Vertex、Foundry 経由の Claude Code は、まだ AGENTS.md を読みません。これらを使うメンバーがいるリポジトリだけ、CLAUDE.md のリンクを残し、`.github/repository.yml` の `exemptions` に `claude-md` を理由と期限と一緒に書きます。
 - テンプレートから写された `START.md` がリポジトリにあれば、削除を提案します。正本はこのファイルです。
 - 追加や削除は github スキルの手順で PR にします。
 

@@ -1,14 +1,14 @@
-import { philtz } from "@startingpoint/config";
+import { defineConfig } from "@startingpoint/config";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createExampleApp } from "./index.ts";
 
 describe("createExampleApp", () => {
   it("resolves shared Vite+ preset from @startingpoint/config", () => {
-    const config = philtz();
+    const config = defineConfig();
     expect(config.run?.tasks?.["verify"]).toEqual({
       command: [],
-      dependsOn: ["check", "fallow"],
+      dependsOn: ["check", "fallow", "repository"],
     });
   });
 

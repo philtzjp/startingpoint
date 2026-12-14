@@ -24,7 +24,11 @@ Issue、PR、各コメントには、変更履歴として残す価値のある�
 
 - package.json に `deploy`、`clean`、`setup`、`rebuild`、`tasks` の名前のスクリプトを作りません。pnpm 11.0 以降は、これらの名前のスクリプトがあると組み込みコマンドの代わりに実行します。`pnpm --filter X deploy` が本番デプロイになることがあります。
 - 組み込みの `deploy` を使うときは `pnpm pm deploy` と書きます。
-- アプリの本番用スクリプトの名前は `ship` にします。`startingpoint-require-ci` で守り、GITHUB_ACTIONS が true でなければ終了させます。ルートの package.json に本番用スクリプトを置きません。
-- デプロイのワークフローは `workflow_dispatch` だけで起動します。main への push や schedule など、自動のトリガーを付けません。
+- アプリの本番用スクリプトの名前は `deploy:production` にします。`startingpoint-require-ci` で守り、GITHUB_ACTIONS が true でなければ終了させます。ルートの package.json に本番用スクリプトを置きません。
+- デプロイとリリースのワークフローは `workflow_dispatch` だけで起動します。push、tag、schedule、ラベルなど、自動のトリガーを付けません。
 - リモートの DB のマイグレーションは CI でだけ実行します。
 - wrangler の設定に `account_id` を書きません。CI が `CLOUDFLARE_ACCOUNT_ID` を渡します。
+
+## リリース
+
+`@startingpoint/config` と `@startingpoint/runtime` の版を上げる PR をマージしてから、Actions の release ワークフローを `workflow_dispatch` で実行し、`version` に `v<版>` を渡します。ワークフローが tag と GitHub Release を作り、.tgz を添付します。各リポジトリへの配信は philtzjp/automation の `bump-startingpoint` で行います。

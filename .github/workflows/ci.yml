@@ -1,0 +1,16 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    uses: philtzjp/.github/.github/workflows/ts-ci.yml@508d38bb5cb1fe30de172d1a640bb747a96e2ffa
