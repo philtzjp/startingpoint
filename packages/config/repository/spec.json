@@ -196,7 +196,7 @@
   "license_files": ["LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING"],
   "reusable_ci": {
     "repository": "philtzjp/.github",
-    "sha": "508d38bb5cb1fe30de172d1a640bb747a96e2ffa"
+    "sha": "5a15edd50be3fe746de2b374093b779889008796"
   },
   "release_workflows": {
     "name_pattern": "deploy|release|ship|publish|testflight|production",

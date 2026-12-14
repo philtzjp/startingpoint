@@ -13,4 +13,4 @@ concurrency:
 
 jobs:
   verify:
-    uses: philtzjp/.github/.github/workflows/ts-ci.yml@508d38bb5cb1fe30de172d1a640bb747a96e2ffa
+    uses: philtzjp/.github/.github/workflows/ts-ci.yml@5a15edd50be3fe746de2b374093b779889008796
