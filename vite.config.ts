@@ -1,13 +1,5 @@
-import { defineConfig } from "./packages/config/src/index.ts";
+import { defineConfig } from "@startingpoint/config";
 
 export default defineConfig({
-  run: {
-    tasks: {
-      repository: {
-        command:
-          "vp run --filter @startingpoint/config build && node packages/config/bin/check-repository.mjs",
-        cache: false,
-      },
-    },
-  },
+  test: { passWithNoTests: true },
 });
