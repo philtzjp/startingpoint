@@ -21,7 +21,7 @@ A shared template for starting new Philtz repositories, the canonical `START.md`
 </p>
 
 > [!IMPORTANT]
-> This repository is licensed under the MIT License so public repositories can depend on `@startingpoint/config` and `@startingpoint/runtime`. When `philtzjp/pulumi` initializes a new repository from this template, `START.md`, `LICENSE`, `packages/`, and `apps/` are excluded so destination repositories choose their own license.
+> This repository is licensed under the MIT License so public repositories can depend on `@startingpoint/config` and `@startingpoint/runtime`. When `philtzjp/pulumi` initializes a new repository from this template, `START.md`, `LICENSE`, `README.md`, `packages/`, `apps/`, `templates/`, and `.github/workflows/release.yml` are excluded, and `.github/repository.yml` is rewritten with the declared visibility. The root configuration depends on the released `@startingpoint/config` `.tgz`, so a new repository passes `vp run verify` as created.
 
 ### Quick start
 
@@ -84,7 +84,7 @@ Only files that must live in a repository are included here. Rules and procedure
 .
 ├── .github/workflows/  # PR CI and the manual release workflow
 ├── .vite-hooks/        # commit-msg, pre-commit, pre-push
-├── .fallowrc.jsonc     # fallow configuration extending packages/config
+├── .fallowrc.jsonc     # fallow configuration extending @startingpoint/config
 ├── .gitignore          # Ignores installed skills and build outputs
 ├── AGENTS.md           # Pointer to START.md and skill install command
 ├── LICENSE             # MIT License for shared packages (excluded from new repos)
@@ -128,7 +128,7 @@ skills-lock.json
 </p>
 
 > [!IMPORTANT]
-> 公開リポジトリから `@startingpoint/config` と `@startingpoint/runtime` を参照できるよう、このリポジトリには MIT ライセンスの `LICENSE` を置いています。`philtzjp/pulumi` がテンプレートから新規リポジトリを作成するときは、`START.md`、`LICENSE`、`packages/`、`apps/` を除外し、作成先のリポジトリでライセンスを選択します。
+> 公開リポジトリから `@startingpoint/config` と `@startingpoint/runtime` を参照できるよう、このリポジトリには MIT ライセンスの `LICENSE` を置いています。`philtzjp/pulumi` がテンプレートから新規リポジトリを作成するときは、`START.md`、`LICENSE`、`README.md`、`packages/`、`apps/`、`templates/`、`.github/workflows/release.yml` を除外し、`.github/repository.yml` を宣言の公開範囲で書き直します。ルートの設定はリリースの `@startingpoint/config` の `.tgz` を参照するので、作成直後のリポジトリでも `vp run verify` が通ります。
 
 ### クイックスタート
 
@@ -191,7 +191,7 @@ https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md を curl 
 .
 ├── .github/workflows/  # PR の CI と手動で動かすリリース workflow
 ├── .vite-hooks/        # commit-msg、pre-commit、pre-push
-├── .fallowrc.jsonc     # packages/config を継承する fallow 設定
+├── .fallowrc.jsonc     # @startingpoint/config を継承する fallow 設定
 ├── .gitignore          # 導入したスキルとビルド生成物を無視する設定
 ├── AGENTS.md           # START.md の案内とスキル導入コマンド
 ├── LICENSE             # 共有パッケージ向けの MIT ライセンス。新規リポジトリでは除外
