@@ -26,7 +26,7 @@
       "id": "agents-md",
       "level": "warning",
       "categories": "all",
-      "description": "AGENTS.md があり、START.md の案内と決まった節を持つ"
+      "description": "AGENTS.md があり、START.md の案内と決まった節を決まった順で持ち、# の見出し、決まりと食い違う言い回し、決まった行数を超える長さがない"
     },
     {
       "id": "claude-md",
@@ -65,16 +65,40 @@
       "description": "uses は 40 文字のコミット SHA で固定し、philtzjp の外のものには版のコメントを付ける"
     },
     {
+      "id": "actions-current",
+      "level": "warning",
+      "categories": "all",
+      "description": "uses の Actions を spec の actions の SHA で呼ぶ"
+    },
+    {
       "id": "release-workflows",
       "level": "warning",
       "categories": "all",
-      "description": "デプロイ、TestFlight、リリースのワークフローは workflow_dispatch だけで起動する"
+      "description": "デプロイ、TestFlight、リリースのワークフローは workflow_dispatch だけで起動し、wrangler deploy を直接呼ばずに deploy:production を通し、ジョブに main の確かめか Environment と timeout-minutes を付ける"
+    },
+    {
+      "id": "wrangler-config",
+      "level": "warning",
+      "categories": "all",
+      "description": "wrangler の設定で observability を有効にし、workers_dev を false にし、compatibility_date を決まった月数より古くしない"
     },
     {
       "id": "reusable-ci-version",
       "level": "warning",
       "categories": "all",
       "description": "philtzjp/.github の Reusable Workflow を最新の SHA で呼ぶ"
+    },
+    {
+      "id": "ci-workflow",
+      "level": "warning",
+      "categories": "all",
+      "description": "CI は .github/workflows/ci.yml に置き、名前を ci、トリガーを main への pull_request だけ、concurrency を決まった形にし、verify のジョブを持つ"
+    },
+    {
+      "id": "ci-tests",
+      "level": "warning",
+      "categories": "all",
+      "description": "Reusable CI の run-test を false にしない。テストのないリポジトリは例外に理由を書く"
     },
     {
       "id": "commit-msg-hook",
@@ -132,7 +156,14 @@
       "level": "warning",
       "categories": "all",
       "requires": "package-json",
-      "description": "依存の版を完全に固定する。workspace: と catalog: と URL は除く"
+      "description": "依存の版を完全に固定する。ワークスペースの外の package.json も確かめる。workspace: と catalog: と URL は除く"
+    },
+    {
+      "id": "dependency-versions",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "spec の dependency_versions にある依存は、その版にする。ワークスペースの外の package.json と pnpm の catalog も確かめる"
     },
     {
       "id": "reserved-script-names",
@@ -177,16 +208,49 @@
       "description": "tsconfig.json が @startingpoint/config/tsconfig を継承し、packages/tsconfig を置かない"
     },
     {
+      "id": "tsconfig-strictness",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "tsconfig で @startingpoint/config/tsconfig の型検査の設定を緩めない。緩めるときは .github/repository.yml の例外に options と一緒に書く"
+    },
+    {
       "id": "fallow-config",
       "level": "warning",
       "categories": ["typescript", "swift", "native", "infrastructure", "meta"],
       "requires": "package-json",
       "description": ".fallowrc.jsonc が @startingpoint/config/fallow を継承する"
+    },
+    {
+      "id": "fallow-baseline",
+      "level": "warning",
+      "categories": "all",
+      "requires": "package-json",
+      "description": "fallow の baseline を置くときは .github/repository.yml の例外に書き、件数を main より増やさない"
     }
   ],
   "agents_md": {
     "pointer": "https://raw.githubusercontent.com/philtzjp/startingpoint/main/START.md",
-    "sections": ["## 開発ルール", "## コメント", "## デプロイ"]
+    "sections": ["## 開発ルール", "## コメント", "## デプロイ"],
+    "max_lines": 200,
+    "forbidden_phrases": [
+      {
+        "phrase": "コミットメッセージの本文",
+        "reason": "コミットメッセージは 1 行だけにし、本文を書かない。理由は PR の本文に書く"
+      },
+      {
+        "phrase": "対等なチーム",
+        "reason": "組織の共通の方針は START.md とスキルに置き、AGENTS.md に写さない"
+      },
+      {
+        "phrase": "RFC 2119",
+        "reason": "MUST や NEVER の意味の前置きは要らない"
+      },
+      {
+        "phrase": "Co-Authored-By を付け",
+        "reason": "Co-Authored-By は付けない"
+      }
+    ]
   },
   "gitignore_skills": [
     [".agents/skills/", ".agents/skills/*", ".agents/skills"],
@@ -196,12 +260,14 @@
   "license_files": ["LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING"],
   "reusable_ci": {
     "repository": "philtzjp/.github",
-    "sha": "5a15edd50be3fe746de2b374093b779889008796"
+    "sha": "0f156c3b9efe0ab8205afa4eff5a336392277760"
   },
   "release_workflows": {
     "name_pattern": "deploy|release|ship|publish|testflight|production",
     "command_pattern": "(?:pnpm|vp) run (?:ship|deploy:production)|wrangler deploy|gh release create|xcrun altool|fastlane",
-    "allowed_triggers": ["workflow_dispatch", "workflow_call"]
+    "allowed_triggers": ["workflow_dispatch", "workflow_call"],
+    "direct_deploy_pattern": "(?:^|[\\s;&|(])wrangler\\s+(?:versions\\s+)?deploy\\b",
+    "main_guard_pattern": "github\\.ref\\s*==\\s*'refs/heads/main'|github\\.ref_name\\s*==\\s*'main'"
   },
   "hooks": {
     "commit_msg_files": [
@@ -357,5 +423,243 @@
       "extends": ["npm:@startingpoint/config/fallow", "npm:@startingpoint/config/fallow.jsonc"],
       "required_in": ["typescript"]
     }
+  },
+  "exemptions": {
+    "kinds": {
+      "vendored": {
+        "permanent": true,
+        "max_months": 12,
+        "description": "上流のコードや文書をそのまま取り込んだもの"
+      },
+      "notice": {
+        "permanent": true,
+        "max_months": 12,
+        "description": "ライセンスや第三者のソフトウェアの表示"
+      },
+      "generated": {
+        "permanent": true,
+        "max_months": 12,
+        "description": "ツールが生成したもの"
+      },
+      "migration": {
+        "permanent": false,
+        "max_months": 6,
+        "description": "決まりに合わせる作業が残っているもの"
+      },
+      "other": {
+        "permanent": false,
+        "max_months": 12,
+        "description": "ツールや外部のサービスが名前や置き場所を決めているものなど、ほかの事情のもの"
+      }
+    },
+    "warn_days": 30
+  },
+  "ci_workflow": {
+    "file": ".github/workflows/ci.yml",
+    "name": "ci",
+    "job": "verify",
+    "triggers": {
+      "pull_request": {
+        "branches": ["main"]
+      }
+    },
+    "concurrency": {
+      "group": "ci-${{ github.event.pull_request.number || github.ref }}",
+      "cancel-in-progress": true
+    }
+  },
+  "wrangler": {
+    "files": ["wrangler.jsonc", "wrangler.json"],
+    "max_compatibility_age_months": 6
+  },
+  "actions": {
+    "Swatinem/rust-cache": {
+      "sha": "d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+      "version": "v2.9.3"
+    },
+    "actions/cache": {
+      "sha": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+      "version": "v6.1.0"
+    },
+    "actions/checkout": {
+      "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "version": "v7.0.1"
+    },
+    "actions/download-artifact": {
+      "sha": "9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "version": "v8.0.2"
+    },
+    "actions/setup-node": {
+      "sha": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+      "version": "v7.2.0"
+    },
+    "actions/setup-python": {
+      "sha": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "version": "v7.1.0"
+    },
+    "actions/upload-artifact": {
+      "sha": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "version": "v7.0.2"
+    },
+    "dtolnay/rust-toolchain": {
+      "sha": "d915a31d3cb64096b97269d1c7dd6373c82e7d31",
+      "version": "v1"
+    },
+    "maxim-lobanov/setup-xcode": {
+      "sha": "ed7a3b1fda3918c0306d1b724322adc0b8cc0a90",
+      "version": "v1.7.0"
+    },
+    "pnpm/action-setup": {
+      "sha": "73e46992e05b19abd31f2f3c20e0e7370d762115",
+      "version": "v6.1.1"
+    },
+    "pulumi/actions": {
+      "sha": "0ce33695f880624d4f27bd6db25e680c7df4d551",
+      "version": "v7.2.0"
+    },
+    "superfly/flyctl-actions": {
+      "sha": "fc53c09e1bc3be6f54706524e3b82c4f462f77be",
+      "version": "1.5"
+    },
+    "voidzero-dev/setup-vp": {
+      "sha": "3496cbd4e491436c9ab28d631857a07692cf5a74",
+      "version": "v1.23.0"
+    }
+  },
+  "dependency_versions": {
+    "@cloudflare/vite-plugin": {
+      "version": "1.72.1"
+    },
+    "@cloudflare/workers-types": {
+      "version": "5.20261211.1"
+    },
+    "@hono/zod-openapi": {
+      "version": "1.6.4"
+    },
+    "@modelcontextprotocol/sdk": {
+      "version": "1.32.2"
+    },
+    "@types/node": {
+      "version": "26.6.12"
+    },
+    "drizzle-kit": {
+      "version": "0.31.11"
+    },
+    "drizzle-orm": {
+      "version": "0.45.4"
+    },
+    "eslint-plugin-no-comments": {
+      "version": "1.2.1"
+    },
+    "fallow": {
+      "version": "3.43.2"
+    },
+    "fallow-type-aware": {
+      "version": "3.43.2"
+    },
+    "hono": {
+      "version": "4.13.27",
+      "also": [
+        {
+          "version": "5.0.3"
+        }
+      ]
+    },
+    "nuxt": {
+      "version": "4.7.1",
+      "also": [
+        {
+          "version": "3.21.11"
+        }
+      ]
+    },
+    "tsx": {
+      "version": "4.23.16"
+    },
+    "typescript": {
+      "version": "7.0.2",
+      "also": [
+        {
+          "version": "6.0.3",
+          "with": "vue-tsc"
+        }
+      ]
+    },
+    "vite": {
+      "version": "8.4.3",
+      "also": [
+        {
+          "version": "6.4.6"
+        }
+      ]
+    },
+    "vite-plus": {
+      "version": "1.7.0"
+    },
+    "vitest": {
+      "version": "5.1.2"
+    },
+    "vue": {
+      "version": "3.5.47"
+    },
+    "vue-router": {
+      "version": "5.7.1",
+      "also": [
+        {
+          "version": "4.6.5"
+        }
+      ]
+    },
+    "vue-tsc": {
+      "version": "3.4.1"
+    },
+    "wrangler": {
+      "version": "4.173.1"
+    },
+    "zod": {
+      "version": "4.6.7"
+    }
+  },
+  "tsconfig_strictness": {
+    "files": "(?:^|/)tsconfig(?:\\.[\\w-]+)?\\.json$",
+    "options": {
+      "strict": true,
+      "noImplicitAny": true,
+      "strictNullChecks": true,
+      "strictFunctionTypes": true,
+      "strictBindCallApply": true,
+      "strictPropertyInitialization": true,
+      "strictBuiltinIteratorReturn": true,
+      "noImplicitThis": true,
+      "useUnknownInCatchVariables": true,
+      "alwaysStrict": true,
+      "exactOptionalPropertyTypes": true,
+      "noUncheckedIndexedAccess": true,
+      "noImplicitOverride": true,
+      "noImplicitReturns": true,
+      "noPropertyAccessFromIndexSignature": true,
+      "noFallthroughCasesInSwitch": true,
+      "noUnusedLocals": true,
+      "noUnusedParameters": true,
+      "noUncheckedSideEffectImports": true,
+      "verbatimModuleSyntax": true,
+      "erasableSyntaxOnly": true,
+      "allowImportingTsExtensions": true,
+      "noEmit": true,
+      "allowUnreachableCode": false,
+      "allowUnusedLabels": false
+    }
+  },
+  "fallow_baseline": {
+    "files": "(?:^|/)[^/]*baseline[^/]*\\.json$",
+    "ignored_keys": [
+      "kind",
+      "analysis_identity",
+      "identity",
+      "scope_reasons",
+      "clone_fingerprints",
+      "normalized_clone_fingerprints",
+      "target_keys"
+    ]
   }
 }

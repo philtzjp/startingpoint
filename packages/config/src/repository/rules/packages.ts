@@ -4,7 +4,7 @@ import { type Check, type Problem, problem } from "../finding.ts";
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const PROTOCOL = /^(?:workspace|catalog|link|file|git\+[a-z]+|git|github|https?):/;
 
-function dependencies(manifest: PackageJson, fields: string[]): [string, string][] {
+export function dependencies(manifest: PackageJson, fields: string[]): [string, string][] {
   return fields.flatMap((field) => {
     const value = manifest[field];
     if (typeof value !== "object" || value === null) {
@@ -16,7 +16,7 @@ function dependencies(manifest: PackageJson, fields: string[]): [string, string]
   });
 }
 
-function isExact(version: string): boolean {
+export function isExact(version: string): boolean {
   if (PROTOCOL.test(version)) {
     return true;
   }
@@ -71,8 +71,8 @@ const nodeVersion: Check = (context) => {
   return [problem(`engines.node を "${expected}" にしてください。`, "package.json")];
 };
 
-const exactVersions: Check = ({ packages, spec }) =>
-  packages.flatMap((pkg) =>
+const exactVersions: Check = ({ manifests, spec }) =>
+  manifests.flatMap((pkg) =>
     dependencies(pkg.manifest, spec.dependency_fields)
       .filter(([, version]) => !isExact(version))
       .map(([name, version]) =>

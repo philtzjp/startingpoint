@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 
 import { parse } from "yaml";
 
+import { matchesAny } from "./glob.ts";
 import type { Settings } from "./settings.ts";
 import type { Spec } from "./spec.ts";
 
@@ -29,6 +30,9 @@ export type Context = {
   name: string;
   files: string[];
   packages: WorkspacePackage[];
+  manifests: WorkspacePackage[];
+  base: Map<string, string>;
+  today: string;
   read: (path: string) => string | undefined;
   exists: (path: string) => boolean;
 };
@@ -141,6 +145,22 @@ export function workspacePackages(root: string, read: Context["read"]): Workspac
     }
   }
   return packages;
+}
+
+export function allManifests(
+  files: string[],
+  ignored: string[],
+  read: Context["read"],
+): WorkspacePackage[] {
+  return files
+    .filter(
+      (path) =>
+        (path === "package.json" || path.endsWith("/package.json")) && !matchesAny(path, ignored),
+    )
+    .flatMap((path) => {
+      const manifest = readManifest(read, path);
+      return manifest === undefined ? [] : [{ path, manifest, root: path === "package.json" }];
+    });
 }
 
 export function fileReader(root: string): Pick<Context, "read" | "exists"> {

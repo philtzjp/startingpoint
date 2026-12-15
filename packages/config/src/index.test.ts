@@ -15,14 +15,38 @@ describe("defineConfig", () => {
       verify: { command: [], dependsOn: ["check", "fallow", "repository"] },
     });
     expect(config.fmt).toEqual({
+      printWidth: 100,
+      tabWidth: 2,
+      useTabs: false,
+      semi: true,
+      singleQuote: false,
+      trailingComma: "all",
       sortImports: true,
       sortPackageJson: true,
     });
     expect(config.lint?.options).toEqual({ typeAware: true, typeCheck: true });
+    expect(config.lint?.plugins).toEqual(["import", "typescript"]);
     expect(config.lint?.jsPlugins).toEqual([
       { name: "no-comments", specifier: "eslint-plugin-no-comments" },
+      { name: "startingpoint", specifier: "@startingpoint/config/lint" },
     ]);
+    expect(config.lint?.rules).toMatchObject({
+      "typescript/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports", fixStyle: "separate-type-imports" },
+      ],
+      "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+      "startingpoint/import-extension": "error",
+      "startingpoint/snake-case-locals": "error",
+    });
     expect(config.lint?.rules?.["no-comments/disallowComments"]).toBeDefined();
+  });
+
+  it("rejects formatter settings other than ignorePatterns", () => {
+    expect(() => defineConfig({ fmt: { semi: false, tabWidth: 4 } })).toThrow("semi, tabWidth");
+    expect(defineConfig({ fmt: { ignorePatterns: ["generated/**"] } }).fmt?.ignorePatterns).toEqual(
+      ["generated/**"],
+    );
   });
 
   it("does not define default tasks named after pnpm built-in commands", () => {
@@ -84,8 +108,9 @@ describe("defineConfig", () => {
 
   it("merges fmt and lint options, rules, and deduplicates jsPlugins by name", () => {
     const config = defineConfig({
-      fmt: { semi: false },
+      fmt: { ignorePatterns: ["generated/**"] },
       lint: {
+        plugins: ["unicorn"],
         ignorePatterns: ["generated/**"],
         options: { typeCheck: false },
         jsPlugins: [
@@ -98,15 +123,13 @@ describe("defineConfig", () => {
       },
     });
 
-    expect(config.fmt).toEqual({
-      sortImports: true,
-      sortPackageJson: true,
-      semi: false,
-    });
+    expect(config.fmt?.ignorePatterns).toEqual(["generated/**"]);
+    expect(config.lint?.plugins).toEqual(["import", "typescript", "unicorn"]);
     expect(config.lint?.ignorePatterns).toEqual(["generated/**"]);
     expect(config.lint?.options).toEqual({ typeAware: true, typeCheck: false });
     expect(config.lint?.jsPlugins).toEqual([
       { name: "no-comments", specifier: "custom-no-comments" },
+      { name: "startingpoint", specifier: "@startingpoint/config/lint" },
       { name: "extra", specifier: "eslint-plugin-extra" },
     ]);
     expect(config.lint?.rules?.["no-comments/disallowComments"]).toBeDefined();

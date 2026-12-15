@@ -1,6 +1,6 @@
 {
   "name": "@startingpoint/config",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "license": "MIT",
   "bin": {
     "startingpoint-check-repository": "./bin/check-repository.mjs",
@@ -21,7 +21,8 @@
     "./tsconfig": "./tsconfig.json",
     "./tsconfig.json": "./tsconfig.json",
     "./fallow": "./fallow.jsonc",
-    "./fallow.jsonc": "./fallow.jsonc"
+    "./fallow.jsonc": "./fallow.jsonc",
+    "./lint": "./src/lint.ts"
   },
   "publishConfig": {
     "exports": {
@@ -37,11 +38,15 @@
       "./tsconfig": "./tsconfig.json",
       "./tsconfig.json": "./tsconfig.json",
       "./fallow": "./fallow.jsonc",
-      "./fallow.jsonc": "./fallow.jsonc"
+      "./fallow.jsonc": "./fallow.jsonc",
+      "./lint": {
+        "types": "./dist/lint.d.ts",
+        "import": "./dist/lint.js"
+      }
     }
   },
   "scripts": {
-    "build": "vp pack src/index.ts src/repository.ts --dts --clean --platform neutral",
+    "build": "vp pack src/index.ts src/repository.ts src/lint.ts --dts --clean --platform neutral",
     "test": "vp test"
   },
   "dependencies": {

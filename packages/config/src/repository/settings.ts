@@ -6,11 +6,15 @@ export const SETTINGS_PATH = ".github/repository.yml";
 
 export type Visibility = "public" | "private";
 
+export const PERMANENT = "permanent";
+
 export type Exemption = {
   rule: string;
+  kind: string;
   reason: string;
   expires: string;
   paths: string[];
+  options: string[];
 };
 
 export type AllowedScript = {
@@ -73,29 +77,46 @@ function readScript(entry: unknown, index: number, problems: string[]): AllowedS
   return [{ name, reason }];
 }
 
-function readPaths(entry: Raw, index: number, problems: string[]): string[] {
-  const paths = entry["paths"];
-  if (paths === undefined) {
+function readStrings(entry: Raw, key: string, index: number, problems: string[]): string[] {
+  const value = entry[key];
+  if (value === undefined) {
     return [];
   }
-  if (Array.isArray(paths) && paths.every((p) => typeof p === "string")) {
-    return paths;
+  if (Array.isArray(value) && value.every((item) => typeof item === "string")) {
+    return value;
   }
-  problems.push(`exemptions[${index}].paths は文字列の配列で書いてください。`);
+  problems.push(`exemptions[${index}].${key} は文字列の配列で書いてください。`);
   return [];
+}
+
+function readExpires(value: unknown): string | undefined {
+  return text(value) === PERMANENT ? PERMANENT : date(value);
+}
+
+function kindProblem(kind: string | undefined, expires: string, spec: Spec): string | undefined {
+  const kinds = spec.exemptions.kinds;
+  if (kind === undefined || kinds[kind] === undefined) {
+    return `kind は ${Object.keys(kinds).join(", ")} のどれかにしてください。`;
+  }
+  if (expires === PERMANENT && !kinds[kind].permanent) {
+    const permanent_kinds = Object.keys(kinds).filter((name) => kinds[name]?.permanent === true);
+    return `expires を ${PERMANENT} にできるのは kind が ${permanent_kinds.join(", ")} のときだけです。`;
+  }
+  return undefined;
 }
 
 function readExemption(entry: unknown, index: number, spec: Spec, problems: string[]): Exemption[] {
   if (!isRecord(entry)) {
-    problems.push(`exemptions[${index}] には rule、reason、expires を書いてください。`);
+    problems.push(`exemptions[${index}] には rule、kind、reason、expires を書いてください。`);
     return [];
   }
   const rule = text(entry["rule"]);
+  const kind = text(entry["kind"]);
   const reason = text(entry["reason"]);
-  const expires = date(entry["expires"]);
+  const expires = readExpires(entry["expires"]);
   if (rule === undefined || reason === undefined || expires === undefined) {
     problems.push(
-      `exemptions[${index}] には rule、reason、expires を書いてください。expires は YYYY-MM-DD です。`,
+      `exemptions[${index}] には rule、kind、reason、expires を書いてください。expires は YYYY-MM-DD か ${PERMANENT} です。`,
     );
     return [];
   }
@@ -103,7 +124,21 @@ function readExemption(entry: unknown, index: number, spec: Spec, problems: stri
     problems.push(`exemptions[${index}] の rule "${rule}" は決まりにありません。`);
     return [];
   }
-  return [{ rule, reason, expires, paths: readPaths(entry, index, problems) }];
+  const kind_problem = kindProblem(kind, expires, spec);
+  if (kind_problem !== undefined || kind === undefined) {
+    problems.push(`exemptions[${index}] の ${kind_problem ?? ""}`);
+    return [];
+  }
+  return [
+    {
+      rule,
+      kind,
+      reason,
+      expires,
+      paths: readStrings(entry, "paths", index, problems),
+      options: readStrings(entry, "options", index, problems),
+    },
+  ];
 }
 
 function readCategory(raw: Raw, spec: Spec, problems: string[]): string {

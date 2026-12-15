@@ -2,6 +2,7 @@ category: meta
 visibility: public
 exemptions:
   - rule: markdown-files
+    kind: other
     reason: START.md は各リポジトリのエージェントが作業の前に読む手順の正本
-    expires: 2027-12-31
+    expires: 2027-12-01
     paths: [START.md]

@@ -1,22 +1,30 @@
+import { readBase } from "./base.ts";
 import {
+  allManifests,
   type Context,
   fileReader,
   listFiles,
   repositoryName,
   workspacePackages,
 } from "./context.ts";
+import { addDays, addMonths } from "./dates.ts";
 import type { Check, Finding, Problem } from "./finding.ts";
 import { matchesAny } from "./glob.ts";
 import { configChecks } from "./rules/configs.ts";
 import { documentChecks } from "./rules/documents.ts";
+import { fallowChecks } from "./rules/fallow.ts";
 import { fileNameChecks } from "./rules/file-names.ts";
 import { hookChecks } from "./rules/hooks.ts";
 import { packageChecks } from "./rules/packages.ts";
+import { typescriptChecks } from "./rules/typescript.ts";
+import { versionChecks } from "./rules/versions.ts";
 import { workflowChecks } from "./rules/workflows.ts";
+import { wranglerChecks } from "./rules/wrangler.ts";
 import {
   type Exemption,
   missingSettings,
   parseSettings,
+  PERMANENT,
   SETTINGS_PATH,
   type Settings,
 } from "./settings.ts";
@@ -30,6 +38,10 @@ export const checks: Record<string, Check> = {
   ...packageChecks,
   ...configChecks,
   ...fileNameChecks,
+  ...versionChecks,
+  ...wranglerChecks,
+  ...typescriptChecks,
+  ...fallowChecks,
 };
 
 export type Options = {
@@ -57,36 +69,57 @@ function findExemption(finding: Finding, exemptions: Exemption[]): Exemption | u
   return exemptions.find(
     (exemption) =>
       exemption.rule === finding.rule &&
-      (exemption.paths.length === 0 || matchesAny(finding.path ?? "", exemption.paths)),
+      (exemption.paths.length === 0 || matchesAny(finding.path ?? "", exemption.paths)) &&
+      (exemption.options.length === 0 || exemption.options.includes(finding.option ?? "")),
   );
+}
+
+function isExpired(exemption: Exemption, today: string): boolean {
+  return exemption.expires !== PERMANENT && exemption.expires < today;
 }
 
 function applyExemptions(findings: Finding[], settings: Settings, today: string): Finding[] {
   return findings.map((finding) => {
-    const exemption = findExemption(finding, settings.exemptions);
-    return exemption === undefined || exemption.expires < today
+    const exemption =
+      finding.exemptable === false ? undefined : findExemption(finding, settings.exemptions);
+    return exemption === undefined || isExpired(exemption, today)
       ? finding
       : { ...finding, exempted: exemption.reason };
   });
 }
 
-function settingsFindings(settings: Settings, today: string): Finding[] {
+function expiryFindings(exemption: Exemption, spec: Spec, today: string): Finding[] {
   const rule = "repository-file";
+  const path = SETTINGS_PATH;
+  if (exemption.expires === PERMANENT) {
+    return [];
+  }
+  if (exemption.expires < today) {
+    const message = `${exemption.rule} の例外の期限 ${exemption.expires} が過ぎています。直すか、理由を見直して期限を延ばしてください。`;
+    return [{ rule, level: "error", message, path }];
+  }
+  const max_months = spec.exemptions.kinds[exemption.kind]?.max_months ?? 0;
+  const latest = addMonths(today, max_months);
+  if (exemption.expires > latest) {
+    const message = `${exemption.rule} の例外の期限 ${exemption.expires} は、kind ${exemption.kind} の上限の ${max_months} か月より先です。${latest} までにしてください。`;
+    return [{ rule, level: "warning", message, path }];
+  }
+  if (exemption.expires <= addDays(today, spec.exemptions.warn_days)) {
+    const message = `${exemption.rule} の例外の期限 ${exemption.expires} が近づいています。直すか、理由を見直して期限を延ばしてください。`;
+    return [{ rule, level: "warning", message, path }];
+  }
+  return [];
+}
+
+function settingsFindings(settings: Settings, spec: Spec, today: string): Finding[] {
   const invalid = settings.problems.map((message): Finding => ({
-    rule,
+    rule: "repository-file",
     level: "error",
     message,
     path: SETTINGS_PATH,
   }));
-  const expired = settings.exemptions
-    .filter((exemption) => exemption.expires < today)
-    .map((exemption): Finding => ({
-      rule,
-      level: "error",
-      message: `${exemption.rule} の例外の期限 ${exemption.expires} が過ぎています。直すか、理由を見直して期限を延ばしてください。`,
-      path: SETTINGS_PATH,
-    }));
-  return [...invalid, ...expired];
+  const expiry = settings.exemptions.flatMap((exemption) => expiryFindings(exemption, spec, today));
+  return [...invalid, ...expiry];
 }
 
 function missingFile(settings: Settings): Problem[] {
@@ -129,13 +162,21 @@ export async function checkRepository(options: Options): Promise<Result> {
       ? { ...loaded, visibility: actual }
       : loaded;
   const reader = fileReader(root);
+  const files = listFiles(root);
+  const baseline_pattern = new RegExp(spec.fallow_baseline.files);
+  const baseline_paths = files.filter(
+    (path) => baseline_pattern.test(path) && !matchesAny(path, spec.file_names.ignored),
+  );
   const context: Context = {
     root,
     spec,
     settings,
     name: repositoryName(root, env),
-    files: listFiles(root),
+    files,
     packages: workspacePackages(root, reader.read),
+    manifests: allManifests(files, spec.file_names.ignored, reader.read),
+    base: await readBase(root, baseline_paths, env, fetcher),
+    today,
     ...reader,
   };
   const special = {
@@ -148,6 +189,9 @@ export async function checkRepository(options: Options): Promise<Result> {
   return {
     name: context.name,
     settings,
-    findings: [...settingsFindings(settings, today), ...applyExemptions(findings, settings, today)],
+    findings: [
+      ...settingsFindings(settings, spec, today),
+      ...applyExemptions(findings, settings, today),
+    ],
   };
 }

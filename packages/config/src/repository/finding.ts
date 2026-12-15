@@ -4,6 +4,8 @@ import type { Level } from "./spec.ts";
 export type Problem = {
   message: string;
   path?: string;
+  option?: string;
+  exemptable?: false;
 };
 
 export type Finding = Problem & {
