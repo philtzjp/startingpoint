@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
 import { loadSpec, main } from "../repository.ts";
-import { checkRepository, type Result } from "./check.ts";
+import { checkRepository } from "./check.ts";
+import type { Result } from "./check.ts";
 import type { Fetch } from "./visibility.ts";
 
 const REPOSITORY_ROOT = new URL("../../../../", import.meta.url);
@@ -59,7 +60,7 @@ function compliantFiles(): Record<string, string> {
         dev: "vp dev",
         "deploy:production": "startingpoint-require-ci && wrangler deploy",
       },
-      dependencies: { "@sample/core": "workspace:*", hono: "4.13.27" },
+      dependencies: { "@sample/core": "workspace:*", hono: "4.13.26" },
     }),
     "apps/web/src/user-profile.ts": "export {};\n",
     "packages/core/package.json": JSON.stringify({ name: "@sample/core", private: true }),
@@ -547,8 +548,10 @@ describe("rules added in 0.3.0", () => {
   it("checks the wrangler settings", async () => {
     const result = await run({
       "apps/web/wrangler.jsonc":
-        '{\n  // comment\n  "name": "x",\n  "compatibility_date": "2026-01-01",\n}\n',
+        '{\n  // comment\n  "name": "x",\n  "main": "src/index.ts",\n  "compatibility_date": "2026-01-01",\n}\n',
+      "packages/db/wrangler.jsonc": '{ "name": "db" }',
       "apps/api/wrangler.jsonc": JSON.stringify({
+        main: "src/index.ts",
         compatibility_date: "2026-12-01",
         workers_dev: false,
         observability: { enabled: true },
@@ -567,7 +570,7 @@ describe("rules added in 0.3.0", () => {
       "apps/web/package.json": webPackage({}, { typescript: "6.0.3", "vue-tsc": "3.4.1" }),
       "packages/core/package.json": JSON.stringify({
         name: "@sample/core",
-        devDependencies: { typescript: "6.0.3", hono: "5.0.3", zod: "4.4.3" },
+        devDependencies: { typescript: "6.0.3", hono: "5.0.2", zod: "4.4.3" },
       }),
       "tools/gui/package.json": JSON.stringify({ devDependencies: { vite: "^6.3.5" } }),
       "pnpm-workspace.yaml":
@@ -685,6 +688,10 @@ describe("rules added in 0.3.0", () => {
         "  other:",
         "    runs-on: ubuntu-latest",
         "    timeout-minutes: 10",
+        "  reusable:",
+        `    uses: philtzjp/.github/.github/workflows/xcode-cloud.yml@${SPEC.reusable_ci.sha}`,
+        "    with:",
+        "      environment: xcode-cloud",
         "",
       ].join("\n"),
     });

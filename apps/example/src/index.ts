@@ -1,6 +1,8 @@
-import { type EnvSource, parseEnv } from "@startingpoint/runtime/env";
+import { parseEnv } from "@startingpoint/runtime/env";
+import type { EnvSource } from "@startingpoint/runtime/env";
 import { AppError, createProblemResponse, toProblemDetails } from "@startingpoint/runtime/error";
-import { type Logger, createLogger } from "@startingpoint/runtime/log";
+import { createLogger } from "@startingpoint/runtime/log";
+import type { Logger } from "@startingpoint/runtime/log";
 
 const EXAMPLE_ENV_SCHEMA = {
   SERVICE_NAME: { type: "string", default: "example" },

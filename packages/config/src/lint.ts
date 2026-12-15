@@ -101,7 +101,7 @@ const importExtension: Rule = {
 
 export type AddedLines = { all: boolean; lines: Set<number> };
 
-type Changes = { root: string; files: Map<string, AddedLines> };
+type Changes = { root: string; base: string; files: Map<string, AddedLines> };
 
 function git(root: string, args: string[]): string | undefined {
   try {
@@ -167,7 +167,7 @@ function collectChanges(root: string): Changes {
   for (const path of added.split("\n").filter((p) => p !== "")) {
     files.set(path, { all: true, lines: new Set<number>() });
   }
-  return { root, files };
+  return { root, base: base ?? "HEAD", files };
 }
 
 const changes_by_root = new Map<string, Changes | undefined>();
@@ -227,13 +227,21 @@ const snakeCaseLocals: Rule = {
   create(context) {
     const found = changesFor(context.filename);
     const added = found?.changes.files.get(found.path);
-    if (added === undefined) {
+    if (found === undefined || added === undefined) {
       return {};
     }
+    let previous: string | undefined;
+    const existedBefore = (name: string): boolean => {
+      previous ??= git(found.changes.root, ["show", `${found.changes.base}:${found.path}`]) ?? "";
+      return new RegExp(`\\b${name}\\b`).test(previous);
+    };
     return {
       VariableDeclarator(node) {
         const id = camelCaseLocal(node);
         if (id === undefined || !(added.all || added.lines.has(id.loc?.start.line ?? 0))) {
+          return;
+        }
+        if (!added.all && existedBefore(id.name)) {
           return;
         }
         const snake = id.name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();

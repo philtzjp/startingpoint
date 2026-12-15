@@ -1,7 +1,8 @@
 import { parse } from "yaml";
 
 import type { Context, PackageJson } from "../context.ts";
-import { type Check, type Problem, problem } from "../finding.ts";
+import { problem } from "../finding.ts";
+import type { Check, Problem } from "../finding.ts";
 import { dependencies } from "./packages.ts";
 import { usesLines } from "./workflows.ts";
 
@@ -44,7 +45,11 @@ function versionProblem(
   manifest: PackageJson | undefined,
 ): string | undefined {
   const allowed = allowedVersions(context, name, manifest);
-  const bare = version.startsWith("npm:") ? version.slice(version.lastIndexOf("@") + 1) : version;
+  const alias = /^npm:(@?[^@]+)@(.+)$/.exec(version);
+  if (alias !== null && alias[1] !== name) {
+    return undefined;
+  }
+  const bare = alias?.[2] ?? version;
   if (allowed.length === 0 || PROTOCOL.test(version) || allowed.includes(bare)) {
     return undefined;
   }

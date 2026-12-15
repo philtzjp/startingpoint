@@ -1,4 +1,5 @@
-import { type Check, problem } from "../finding.ts";
+import { problem } from "../finding.ts";
+import type { Check } from "../finding.ts";
 import { matchesAny } from "../glob.ts";
 import type { Spec } from "../spec.ts";
 
