@@ -35,13 +35,24 @@ const DEFAULT_TASKS: Tasks = {
 };
 
 const DEFAULT_FMT: FmtConfig = {
+  printWidth: 100,
+  tabWidth: 2,
+  useTabs: false,
+  semi: true,
+  singleQuote: false,
+  trailingComma: "all",
   sortImports: true,
   sortPackageJson: true,
 };
 
+const FMT_OVERRIDABLE: readonly string[] = ["ignorePatterns"];
+
 const DEFAULT_JS_PLUGINS: readonly JsPlugin[] = [
   { name: "no-comments", specifier: "eslint-plugin-no-comments" },
+  { name: "startingpoint", specifier: "@startingpoint/config/lint" },
 ];
+
+const DEFAULT_LINT_PLUGINS: readonly string[] = ["import", "typescript"];
 
 const DEFAULT_LINT_OPTIONS: NonNullable<LintConfig["options"]> = {
   typeAware: true,
@@ -50,6 +61,13 @@ const DEFAULT_LINT_OPTIONS: NonNullable<LintConfig["options"]> = {
 
 const DEFAULT_LINT_RULES: NonNullable<LintConfig["rules"]> = {
   "no-comments/disallowComments": ["error", { allow: [...DEFAULT_NO_COMMENTS_ALLOW] }],
+  "typescript/consistent-type-imports": [
+    "error",
+    { prefer: "type-imports", fixStyle: "separate-type-imports" },
+  ],
+  "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+  "startingpoint/import-extension": "error",
+  "startingpoint/snake-case-locals": "error",
 };
 
 function mergeStaged(override: StagedConfig | undefined): StagedConfig {
@@ -86,10 +104,22 @@ function mergeRun(override: RunConfig | undefined): RunConfig {
 }
 
 function mergeFmt(override: FmtConfig | undefined): FmtConfig {
+  const fixed = Object.keys(override ?? {}).filter((key) => !FMT_OVERRIDABLE.includes(key));
+  if (fixed.length > 0) {
+    throw new Error(
+      `fmt の ${fixed.join(", ")} は @startingpoint/config の既定から変えられません。書けるのは ${FMT_OVERRIDABLE.join(", ")} だけです。`,
+    );
+  }
   return {
     ...DEFAULT_FMT,
     ...override,
   };
+}
+
+function mergePlugins(override: LintConfig["plugins"]): NonNullable<LintConfig["plugins"]> {
+  return [...new Set([...DEFAULT_LINT_PLUGINS, ...(override ?? [])])] as NonNullable<
+    LintConfig["plugins"]
+  >;
 }
 
 function jsPluginKey(plugin: JsPlugin): string {
@@ -117,6 +147,7 @@ function mergeLint(override: LintConfig | undefined): LintConfig {
       ...DEFAULT_LINT_OPTIONS,
       ...override?.options,
     },
+    plugins: mergePlugins(override?.plugins),
     jsPlugins: mergeJsPlugins(override?.jsPlugins),
     rules: {
       ...DEFAULT_LINT_RULES,

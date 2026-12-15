@@ -41,12 +41,24 @@ conventions は、commit-msg hook が呼ぶ書式の検査器です。入れて�
 構成の決まりは `@startingpoint/config` の `repository/spec.json` が正本で、`startingpoint-check-repository` が確かめます。`defineConfig()` の `verify` に含まれるので、`vp run verify` のたびに動きます。error があるときだけ止まり、新しい決まりは warning で入れてから error に上げます。
 
 - `.github/repository.yml` に区分（`category`）と公開範囲（`visibility`）を書きます。区分は spec の `categories` から選びます。
-- 決まりに従えない事情があれば、`exemptions` に `rule`、`reason`、`expires`（YYYY-MM-DD）を書きます。`paths` で対象を絞れます。期限を過ぎた例外は error になります。
+- 決まりに従えない事情があれば、`exemptions` に `rule`、`kind`、`reason`、`expires` を書きます。`paths` でファイルを、`options` で `tsconfig-strictness` の compilerOptions の名前を絞れます。
+  - `kind` は `vendored`（上流のコードや文書の複製）、`notice`（ライセンスや第三者のソフトウェアの表示）、`generated`（ツールの生成物）、`migration`（決まりに合わせる作業が残っているもの）、`other`（ツールや外部のサービスが名前や置き場所を決めているものなど）のどれかにします。
+  - `expires` は YYYY-MM-DD で、`migration` は 6 か月、ほかは 12 か月より先にできません。`vendored`、`notice`、`generated` だけは `permanent` と書けます。
+  - 期限の 30 日前から warning、過ぎると error になります。philtzjp/automation の drift が毎日、組織の全体の残りと近い期限を 1 つの Issue にまとめます。
+- Actions は spec の `actions` の SHA で呼び、wrangler、TypeScript、Nuxt、Hono などの共有の依存は spec の `dependency_versions` の版にします。ワークスペースの外の package.json と pnpm の catalog も含みます。版を上げるときは spec を直してリリースし、philtzjp/automation の `align` で配ります。
+- CI は `.github/workflows/ci.yml` に置き、`name: ci`、main への `pull_request` だけのトリガー、`ci-${{ github.event.pull_request.number || github.ref }}` の concurrency、`verify` のジョブにします。push では動かしません。Reusable CI の `run-test: false` は例外に理由を書きます。
+- デプロイのワークフローは `wrangler deploy` を直接呼ばずにアプリの `deploy:production` を呼び、ジョブに `if: github.ref == 'refs/heads/main'` か `deployment_branches` を main にした Environment と、`timeout-minutes` を付けます。
+- wrangler の設定は `observability.enabled: true`、`workers_dev: false` にし、`compatibility_date` を 6 か月より古くしません。
+- tsconfig で `@startingpoint/config/tsconfig` の型検査の設定を緩めるときと、fallow の baseline を置くときは、例外に書きます。baseline の件数は main より増やせません。
+- AGENTS.md は `## 開発ルール`、`## コメント`、`## デプロイ` から始め、`#` の見出しを使わず、200 行までにします。
 - スクリプトの名前は一覧から選びます。ルートは `dev`、`build`、`test`、`check`、`verify`、`typecheck`、`skills`、`postinstall`、`prepare`、アプリとパッケージは `dev`、`build`、`test`、`deploy:production`、`typecheck`、`postinstall` です。Swift はアプリに `start`、Rust と C++ は `lint` と `format` を足せます。ほかの名前は `.github/repository.yml` の `scripts` に `name` と `reason` を書きます。
 - 依存の版は `^` や `~` を付けずに固定します。`workspace:`、`catalog:`、URL は除きます。
 - CLAUDE.md は置きません。README.md は public のリポジトリにだけ置き、private のリポジトリには置きません。
 - ソースのファイル名は kebab-case にします。Vue と React のコンポーネント、Swift の型、Rust のモジュール、Nuxt のルートと composable のようにフレームワークが求める名前は例外です。
 - 決まった場所のほかに Markdown の文書を増やしません。
+- 整形の設定は `defineConfig()` の既定に固定し、`fmt` には `ignorePatterns` だけを書けます。
+- 相対の import には `./user.ts` のように読み込むファイルの拡張子を書きます。共有の tsconfig は `moduleResolution: bundler` と `allowImportingTsExtensions` と `noEmit` で、Node はファイルを型を外してそのまま動かし、Vite と Nuxt も `.ts` を解決するので、書いた名前がそのまま実在のファイルを指します。`.js` に書き換えるのは tsc で出力するときだけで、拡張子を省くと Node の ESM で読めません。型だけの import は `import type { User } from "./user.ts"` のように文ごと分けます。どちらも `vp check --fix` が直します。
+- 新しく書く行のローカル変数は `user_name` のように snake_case にします。関数は camelCase、型は PascalCase です。既存のコードは書き換えません。`startingpoint/snake-case-locals` の lint が、commit の前に変えた行と新しいファイルだけを確かめます。
 
 ```yaml
 category: typescript
@@ -56,6 +68,7 @@ scripts:
     reason: 手元の D1 にマイグレーションを当てる
 exemptions:
   - rule: markdown-files
+    kind: migration
     reason: 移行中の設計メモ
     expires: 2027-03-31
     paths: [docs/design.md]

@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@startingpoint/config": "https://github.com/philtzjp/startingpoint/releases/download/v0.2.0/startingpoint-config-0.2.0.tgz",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.12",
     "eslint-plugin-no-comments": "1.2.1",
     "fallow": "3.43.2",
     "fallow-type-aware": "3.43.2",

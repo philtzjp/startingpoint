@@ -2,6 +2,33 @@ import type { Context } from "../context.ts";
 import { type Check, type Problem, problem } from "../finding.ts";
 import { matchesAny } from "../glob.ts";
 
+function headings(text: string): string[] {
+  let fenced = false;
+  return text.split("\n").flatMap((line) => {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      fenced = !fenced;
+      return [];
+    }
+    return !fenced && /^#{1,6}\s/.test(line) ? [line.trim()] : [];
+  });
+}
+
+function sectionProblems(text: string, sections: string[]): Problem[] {
+  const found = headings(text);
+  const lines = new Set(found);
+  const missing = sections
+    .filter((section) => !lines.has(section))
+    .map((section) => problem(`「${section}」の節がありません。`, "AGENTS.md"));
+  if (missing.length > 0) {
+    return missing;
+  }
+  const first = found.filter((line) => line.startsWith("## ")).slice(0, sections.length);
+  if (first.join("\n") !== sections.join("\n")) {
+    return [problem(`最初の節を ${sections.join("、")} の順にしてください。`, "AGENTS.md")];
+  }
+  return [];
+}
+
 const agentsMd: Check = ({ read, spec }) => {
   const text = read("AGENTS.md");
   if (text === undefined) {
@@ -11,11 +38,23 @@ const agentsMd: Check = ({ read, spec }) => {
   if (!text.includes(spec.agents_md.pointer)) {
     problems.push(problem(`START.md の案内 ${spec.agents_md.pointer} がありません。`, "AGENTS.md"));
   }
-  const lines = new Set(text.split("\n").map((line) => line.trim()));
-  for (const section of spec.agents_md.sections) {
-    if (!lines.has(section)) {
-      problems.push(problem(`「${section}」の節がありません。`, "AGENTS.md"));
+  problems.push(...sectionProblems(text, spec.agents_md.sections));
+  if (headings(text).some((line) => line.startsWith("# "))) {
+    problems.push(problem("# の見出しを使わず、節は ## にしてください。", "AGENTS.md"));
+  }
+  for (const { phrase, reason } of spec.agents_md.forbidden_phrases) {
+    if (text.includes(phrase)) {
+      problems.push(problem(`「${phrase}」を消してください。${reason}`, "AGENTS.md"));
     }
+  }
+  const line_count = text.trimEnd().split("\n").length;
+  if (line_count > spec.agents_md.max_lines) {
+    problems.push(
+      problem(
+        `${line_count} 行あります。${spec.agents_md.max_lines} 行までにし、記録は Git の履歴と PR に、仕様はコードに置いてください。`,
+        "AGENTS.md",
+      ),
+    );
   }
   return problems;
 };

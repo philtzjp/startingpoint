@@ -31,4 +31,4 @@ Issue、PR、各コメントには、変更履歴として残す価値のある�
 
 ## リリース
 
-`@startingpoint/config` と `@startingpoint/runtime` の版を上げる PR をマージしてから、Actions の release ワークフローを `workflow_dispatch` で実行し、`version` に `v<版>` を渡します。ワークフローが tag と GitHub Release を作り、.tgz を添付します。各リポジトリへの配信は philtzjp/automation の `bump-startingpoint` で行います。
+`@startingpoint/config` と `@startingpoint/runtime` の版を上げる PR をマージしてから、Actions の release ワークフローを `workflow_dispatch` で実行し、`version` に `v<版>` を渡します。ワークフローが tag と GitHub Release を作り、.tgz を添付します。各リポジトリへの配信は philtzjp/automation の `align` で行います。`align` は `@startingpoint/config` の版と、spec の Actions と共有の依存の版をまとめて揃えます。

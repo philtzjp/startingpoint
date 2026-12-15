@@ -23,6 +23,10 @@ function compliantFiles(): Record<string, string> {
       "name: ci",
       "on:",
       "  pull_request:",
+      "    branches: [main]",
+      "concurrency:",
+      "  group: ci-${{ github.event.pull_request.number || github.ref }}",
+      "  cancel-in-progress: true",
       "jobs:",
       "  verify:",
       `    uses: philtzjp/.github/.github/workflows/ts-ci.yml@${SPEC.reusable_ci.sha}`,
@@ -55,7 +59,7 @@ function compliantFiles(): Record<string, string> {
         dev: "vp dev",
         "deploy:production": "startingpoint-require-ci && wrangler deploy",
       },
-      dependencies: { "@sample/core": "workspace:*", hono: "4.12.0" },
+      dependencies: { "@sample/core": "workspace:*", hono: "4.13.27" },
     }),
     "apps/web/src/user-profile.ts": "export {};\n",
     "packages/core/package.json": JSON.stringify({ name: "@sample/core", private: true }),
@@ -364,15 +368,23 @@ describe("checkRepository", () => {
       "warning:pull-request-ci",
       "warning:actions-pinned",
       "warning:actions-pinned",
+      "warning:actions-current",
+      "warning:actions-current",
+      "warning:release-workflows",
+      "warning:release-workflows",
       "warning:release-workflows",
       "warning:reusable-ci-version",
+      "warning:ci-workflow",
+      "warning:ci-workflow",
+      "warning:ci-workflow",
+      "warning:ci-workflow",
     ]);
   });
 
   it("treats workflows that run deploy:production as release workflows", async () => {
     const result = await run({
       ".github/workflows/web.yml":
-        "on: [push, workflow_dispatch]\njobs:\n  a:\n    steps:\n      - run: pnpm run deploy:production\n",
+        "on: [push, workflow_dispatch]\njobs:\n  a:\n    if: github.ref == 'refs/heads/main'\n    timeout-minutes: 15\n    steps:\n      - run: pnpm run deploy:production\n",
     });
 
     expect(rulesOf(result)).toEqual(["warning:release-workflows"]);
@@ -381,8 +393,13 @@ describe("checkRepository", () => {
   it("does not treat dry-run commands in pull request CI as release workflows", async () => {
     const result = await run({
       ".github/workflows/ci.yml": [
+        "name: ci",
         "on:",
         "  pull_request:",
+        "    branches: [main]",
+        "concurrency:",
+        "  group: ci-${{ github.event.pull_request.number || github.ref }}",
+        "  cancel-in-progress: true",
         "jobs:",
         "  verify:",
         "    steps:",
@@ -400,8 +417,13 @@ describe("checkRepository", () => {
   it("treats pull request workflows that deploy without dry-run as release workflows", async () => {
     const result = await run({
       ".github/workflows/ci.yml": [
+        "name: ci",
         "on:",
         "  pull_request:",
+        "    branches: [main]",
+        "concurrency:",
+        "  group: ci-${{ github.event.pull_request.number || github.ref }}",
+        "  cancel-in-progress: true",
         "jobs:",
         "  verify:",
         "    steps:",
@@ -411,7 +433,12 @@ describe("checkRepository", () => {
       ].join("\n"),
     });
 
-    expect(rulesOf(result)).toEqual(["warning:release-workflows"]);
+    expect(rulesOf(result)).toEqual([
+      "warning:release-workflows",
+      "warning:release-workflows",
+      "warning:release-workflows",
+      "warning:release-workflows",
+    ]);
   });
 
   it("checks the hooks", async () => {
@@ -460,7 +487,7 @@ describe("checkRepository", () => {
   it("silences findings with a valid exemption and limits it to the given paths", async () => {
     const files = { "docs/design.md": "x", "docs/other.md": "x" };
     const settings = (expires: string) =>
-      `category: typescript\nvisibility: private\nexemptions:\n  - rule: markdown-files\n    reason: 移行中\n    expires: ${expires}\n    paths: [docs/design.md]\n`;
+      `category: typescript\nvisibility: private\nexemptions:\n  - rule: markdown-files\n    kind: migration\n    reason: 移行中\n    expires: ${expires}\n    paths: [docs/design.md]\n`;
 
     const exempted = await run({ ...files, ".github/repository.yml": settings("2027-01-31") });
     expect(rulesOf(exempted)).toEqual(["warning:markdown-files"]);
@@ -516,7 +543,206 @@ describe("checkRepository", () => {
   });
 });
 
+describe("rules added in 0.3.0", () => {
+  it("checks the wrangler settings", async () => {
+    const result = await run({
+      "apps/web/wrangler.jsonc":
+        '{\n  // comment\n  "name": "x",\n  "compatibility_date": "2026-01-01",\n}\n',
+      "apps/api/wrangler.jsonc": JSON.stringify({
+        compatibility_date: "2026-12-01",
+        workers_dev: false,
+        observability: { enabled: true },
+      }),
+    });
+
+    expect(result.findings.filter((f) => f.exempted === undefined).map((f) => f.message)).toEqual([
+      "observability.enabled を true にしてください。",
+      "workers_dev を false にしてください。",
+      "compatibility_date を 2026-06-14 以降にしてください。",
+    ]);
+  });
+
+  it("checks the shared dependency versions everywhere, with the allowed alternatives", async () => {
+    const result = await run({
+      "apps/web/package.json": webPackage({}, { typescript: "6.0.3", "vue-tsc": "3.4.1" }),
+      "packages/core/package.json": JSON.stringify({
+        name: "@sample/core",
+        devDependencies: { typescript: "6.0.3", hono: "5.0.3", zod: "4.4.3" },
+      }),
+      "tools/gui/package.json": JSON.stringify({ devDependencies: { vite: "^6.3.5" } }),
+      "pnpm-workspace.yaml":
+        'packages:\n  - "apps/*"\n  - "packages/*"\ncatalog:\n  wrangler: 4.100.0\n',
+    });
+
+    expect(rulesOf(result)).toEqual([
+      "warning:exact-versions",
+      "warning:dependency-versions",
+      "warning:dependency-versions",
+      "warning:dependency-versions",
+      "warning:dependency-versions",
+    ]);
+    expect(result.findings.map((f) => f.path)).toEqual([
+      "tools/gui/package.json",
+      "packages/core/package.json",
+      "packages/core/package.json",
+      "tools/gui/package.json",
+      "pnpm-workspace.yaml",
+    ]);
+  });
+
+  it("requires relaxed compiler options to be declared with the option names", async () => {
+    const files = {
+      "apps/web/tsconfig.json":
+        '{ "extends": "../../tsconfig.json", "compilerOptions": { "noUnusedLocals": false, "strict": true, "exactOptionalPropertyTypes": false } }',
+    };
+    const found = await run(files);
+    expect(found.findings.map((f) => f.option)).toEqual([
+      "exactOptionalPropertyTypes",
+      "noUnusedLocals",
+    ]);
+
+    const declared = await run({
+      ...files,
+      ".github/repository.yml":
+        "category: typescript\nvisibility: private\nexemptions:\n  - rule: tsconfig-strictness\n    kind: migration\n    reason: x\n    expires: 2027-03-01\n    options: [noUnusedLocals]\n",
+    });
+    expect(declared.findings.filter((f) => f.exempted === undefined).map((f) => f.option)).toEqual([
+      "exactOptionalPropertyTypes",
+    ]);
+  });
+
+  it("requires fallow baselines to be declared and not to grow against main", async () => {
+    const baseline = (groups: number) =>
+      JSON.stringify({ kind: "dupes", scope_reasons: [], clone_groups: Array(groups).fill({}) });
+    const files = {
+      ".config/fallow/dupes-baseline.json": baseline(3),
+      ".github/repository.yml":
+        "category: typescript\nvisibility: private\nexemptions:\n  - rule: fallow-baseline\n    kind: migration\n    reason: x\n    expires: 2027-03-01\n    paths: [.config/fallow/*]\n",
+    };
+    const env = {
+      CI: "true",
+      GITHUB_REPOSITORY: "philtzjp/sample",
+      GITHUB_TOKEN: "t",
+      GITHUB_BASE_REF: "main",
+    };
+    const calls: string[] = [];
+    const fetcher: Fetch = (url) => {
+      calls.push(url);
+      return Promise.resolve(
+        url.includes("/contents/") ? new Response(baseline(2)) : Response.json({ private: true }),
+      );
+    };
+
+    expect(rulesOf(await run({ ...files, ".github/repository.yml": undefined }))).toEqual([
+      "warning:repository-file",
+      "warning:fallow-baseline",
+    ]);
+    expect(rulesOf(await run(files))).toEqual([]);
+    expect(rulesOf(await run(files, { env, fetcher }))).toEqual(["warning:fallow-baseline"]);
+    expect(calls).toContain(
+      "https://api.github.com/repos/philtzjp/sample/contents/.config/fallow/dupes-baseline.json?ref=main",
+    );
+  });
+
+  it("checks the order, headings, phrases and length of AGENTS.md", async () => {
+    const pointer = SPEC.agents_md.pointer;
+    const result = await run({
+      "AGENTS.md": [
+        "# Title",
+        "## コメント",
+        "## 開発ルール",
+        pointer,
+        "## デプロイ",
+        "理由はコミットメッセージの本文に書きます。",
+        ...Array.from({ length: SPEC.agents_md.max_lines }, () => "x"),
+      ].join("\n"),
+    });
+
+    expect(result.findings.map((f) => f.message)).toEqual([
+      "最初の節を ## 開発ルール、## コメント、## デプロイ の順にしてください。",
+      "# の見出しを使わず、節は ## にしてください。",
+      "「コミットメッセージの本文」を消してください。コミットメッセージは 1 行だけにし、本文を書かない。理由は PR の本文に書く",
+      `${SPEC.agents_md.max_lines + 6} 行あります。${SPEC.agents_md.max_lines} 行までにし、記録は Git の履歴と PR に、仕様はコードに置いてください。`,
+    ]);
+  });
+
+  it("guards release jobs by main, an Environment or a guarded job they need", async () => {
+    const result = await run({
+      ".github/workflows/release.yml": [
+        "on: workflow_dispatch",
+        "jobs:",
+        "  build:",
+        "    runs-on: ubuntu-latest",
+        "    timeout-minutes: 10",
+        "    if: github.ref == 'refs/heads/main'",
+        "  publish:",
+        "    needs: build",
+        "    runs-on: ubuntu-latest",
+        "    timeout-minutes: 10",
+        "  sign:",
+        "    environment: release",
+        "    runs-on: ubuntu-latest",
+        "  other:",
+        "    runs-on: ubuntu-latest",
+        "    timeout-minutes: 10",
+        "",
+      ].join("\n"),
+    });
+
+    expect(result.findings.map((f) => f.message)).toEqual([
+      "ジョブ sign に timeout-minutes を付けてください。",
+      "ジョブ other に if: github.ref == 'refs/heads/main' を付けるか、deployment_branches を main にした Environment を使ってください。",
+    ]);
+  });
+
+  it("requires a declared exemption to turn the tests off in CI", async () => {
+    const ci =
+      (compliantFiles()[".github/workflows/ci.yml"] ?? "") + "    with:\n      run-test: false\n";
+    expect(rulesOf(await run({ ".github/workflows/ci.yml": ci }))).toEqual(["warning:ci-tests"]);
+  });
+
+  it("checks the kinds and the dates of exemptions", async () => {
+    const exemption = (kind: string, expires: string) =>
+      `  - rule: readme\n    kind: ${kind}\n    reason: x\n    expires: ${expires}\n`;
+    const settings = (...entries: string[]) =>
+      `category: typescript\nvisibility: private\nexemptions:\n${entries.join("")}`;
+
+    const result = await run({
+      ".github/repository.yml": settings(
+        exemption("vendored", "permanent"),
+        exemption("migration", "permanent"),
+        exemption("unknown", "2027-01-01"),
+        exemption("migration", "2027-07-01"),
+        exemption("other", "2027-01-10"),
+        exemption("other", "2027-06-01"),
+      ),
+    });
+
+    expect(result.findings.map((f) => `${f.level}:${f.message}`)).toEqual([
+      "error:exemptions[1] の expires を permanent にできるのは kind が vendored, notice, generated のときだけです。",
+      "error:exemptions[2] の kind は vendored, notice, generated, migration, other のどれかにしてください。",
+      "warning:readme の例外の期限 2027-07-01 は、kind migration の上限の 6 か月より先です。2027-06-14 までにしてください。",
+      "warning:readme の例外の期限 2027-01-10 が近づいています。直すか、理由を見直して期限を延ばしてください。",
+    ]);
+  });
+});
+
 describe("main", () => {
+  it("prints JSON and fails on warnings with --strict", async () => {
+    const root = writeRepository({ ...compliantFiles(), "docs/a.md": "x" });
+    const { io: plain } = io(root);
+    expect(await main([], plain)).toBe(0);
+
+    const { io: strict, output } = io(root);
+    expect(await main(["--json", "--strict"], strict)).toBe(1);
+    const report = JSON.parse(output.join("")) as {
+      counts: { warning: number };
+      findings: unknown[];
+    };
+    expect(report.counts.warning).toBe(1);
+    expect(report.findings).toHaveLength(1);
+  });
+
   it("prints the report and exits zero when there are only warnings", async () => {
     const root = writeRepository({ ...compliantFiles(), "CLAUDE.md": "x" });
     const { io: context, output } = io(root);
@@ -543,7 +769,7 @@ describe("main", () => {
     const root = writeRepository({
       ...compliantFiles(),
       ".github/repository.yml":
-        "category: typescript\nvisibility: private\nexemptions:\n  - rule: readme\n    reason: x\n    expires: 2026-12-01\n",
+        "category: typescript\nvisibility: private\nexemptions:\n  - rule: readme\n    kind: other\n    reason: x\n    expires: 2026-12-01\n",
     });
     const { io: context, output } = io(root);
 

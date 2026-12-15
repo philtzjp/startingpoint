@@ -19,6 +19,25 @@ export function countErrors(result: Result): number {
   return result.findings.filter((f) => f.level === "error" && f.exempted === undefined).length;
 }
 
+export function countWarnings(result: Result): number {
+  return result.findings.filter((f) => f.level === "warning" && f.exempted === undefined).length;
+}
+
+export function formatJson(result: Result): string {
+  const { name, settings, findings } = result;
+  const errors = countErrors(result);
+  const warnings = countWarnings(result);
+  const report = {
+    name,
+    category: settings.category,
+    visibility: settings.visibility ?? null,
+    counts: { error: errors, warning: warnings, exempt: findings.length - errors - warnings },
+    findings,
+    exemptions: settings.exemptions,
+  };
+  return `${JSON.stringify(report, null, 2)}\n`;
+}
+
 function limitPerRule(sorted: Finding[], limit: number): string[] {
   const shown = new Map<string, number>();
   const lines: string[] = [];
@@ -46,7 +65,7 @@ export function formatReport(result: Result, limit = Number.POSITIVE_INFINITY): 
   const header = `${name} の構成の確認 (category: ${settings.category}, visibility: ${visibility})`;
   const sorted = [...findings].sort((a, b) => order(a) - order(b));
   const errors = countErrors(result);
-  const warnings = findings.filter((f) => f.level === "warning" && f.exempted === undefined).length;
+  const warnings = countWarnings(result);
   const exempted = findings.length - errors - warnings;
   const summary = `error ${errors} 件、warning ${warnings} 件、例外 ${exempted} 件`;
   return [
