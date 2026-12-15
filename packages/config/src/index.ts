@@ -1,4 +1,5 @@
-import { defineConfig as defineVitePlusConfig, type UserConfig } from "vite-plus";
+import { defineConfig as defineVitePlusConfig } from "vite-plus";
+import type { UserConfig } from "vite-plus";
 
 type StagedConfig = NonNullable<UserConfig["staged"]>;
 type RunConfig = NonNullable<UserConfig["run"]>;
@@ -63,7 +64,7 @@ const DEFAULT_LINT_RULES: NonNullable<LintConfig["rules"]> = {
   "no-comments/disallowComments": ["error", { allow: [...DEFAULT_NO_COMMENTS_ALLOW] }],
   "typescript/consistent-type-imports": [
     "error",
-    { prefer: "type-imports", fixStyle: "separate-type-imports" },
+    { prefer: "type-imports", fixStyle: "separate-type-imports", disallowTypeAnnotations: false },
   ],
   "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
   "startingpoint/import-extension": "error",

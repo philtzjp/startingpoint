@@ -33,7 +33,11 @@ describe("defineConfig", () => {
     expect(config.lint?.rules).toMatchObject({
       "typescript/consistent-type-imports": [
         "error",
-        { prefer: "type-imports", fixStyle: "separate-type-imports" },
+        {
+          prefer: "type-imports",
+          fixStyle: "separate-type-imports",
+          disallowTypeAnnotations: false,
+        },
       ],
       "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
       "startingpoint/import-extension": "error",

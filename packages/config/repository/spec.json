@@ -155,14 +155,12 @@
       "id": "exact-versions",
       "level": "warning",
       "categories": "all",
-      "requires": "package-json",
       "description": "依存の版を完全に固定する。ワークスペースの外の package.json も確かめる。workspace: と catalog: と URL は除く"
     },
     {
       "id": "dependency-versions",
       "level": "warning",
       "categories": "all",
-      "requires": "package-json",
       "description": "spec の dependency_versions にある依存は、その版にする。ワークスペースの外の package.json と pnpm の catalog も確かめる"
     },
     {
@@ -531,7 +529,7 @@
       "version": "1.72.1"
     },
     "@cloudflare/workers-types": {
-      "version": "5.20261211.1"
+      "version": "5.20261210.1"
     },
     "@hono/zod-openapi": {
       "version": "1.6.4"
@@ -558,10 +556,10 @@
       "version": "3.43.2"
     },
     "hono": {
-      "version": "4.13.27",
+      "version": "4.13.26",
       "also": [
         {
-          "version": "5.0.3"
+          "version": "5.0.2"
         }
       ]
     },
@@ -586,7 +584,7 @@
       ]
     },
     "vite": {
-      "version": "8.4.3",
+      "version": "8.4.2",
       "also": [
         {
           "version": "6.4.6"

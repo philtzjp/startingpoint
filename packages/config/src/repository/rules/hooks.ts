@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
-import { type Check, problem } from "../finding.ts";
+import { problem } from "../finding.ts";
+import type { Check } from "../finding.ts";
 
 const commitMsgHook: Check = ({ read, spec }) => {
   const calls = spec.hooks.commit_msg_files.some((path) =>

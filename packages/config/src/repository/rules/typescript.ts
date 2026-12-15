@@ -1,4 +1,5 @@
-import { type Check, type Problem, problem } from "../finding.ts";
+import { problem } from "../finding.ts";
+import type { Check, Problem } from "../finding.ts";
 import { matchesAny } from "../glob.ts";
 import { isRecord, parseJsonc } from "../jsonc.ts";
 

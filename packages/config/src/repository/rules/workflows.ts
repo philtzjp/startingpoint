@@ -1,7 +1,8 @@
 import { parse } from "yaml";
 
 import type { Context } from "../context.ts";
-import { type Check, type Problem, problem } from "../finding.ts";
+import { problem } from "../finding.ts";
+import type { Check, Problem } from "../finding.ts";
 
 type Job = {
   if?: unknown;
@@ -155,6 +156,12 @@ function needsOf(job: Job): string[] {
     : [];
 }
 
+function withInputs(job: Job): Record<string, unknown> {
+  return typeof job.with === "object" && job.with !== null
+    ? (job.with as Record<string, unknown>)
+    : {};
+}
+
 function guardedJobs(workflow: Workflow, guard: RegExp): Set<string> {
   const guarded = new Set<string>();
   let changed = true;
@@ -165,7 +172,8 @@ function guardedJobs(workflow: Workflow, guard: RegExp): Set<string> {
         continue;
       }
       const by_if = typeof job.if === "string" && guard.test(job.if);
-      const by_environment = job.environment !== undefined;
+      const by_environment =
+        job.environment !== undefined || withInputs(job)["environment"] !== undefined;
       const by_needs = needsOf(job).some((need) => guarded.has(need));
       if (by_if || by_environment || by_needs) {
         guarded.add(id);
@@ -253,12 +261,6 @@ const ciWorkflow: Check = (context) => {
   }
   return problems;
 };
-
-function withInputs(job: Job): Record<string, unknown> {
-  return typeof job.with === "object" && job.with !== null
-    ? (job.with as Record<string, unknown>)
-    : {};
-}
 
 const ciTests: Check = (context) => {
   const ci = workflows(context).find((workflow) => workflow.path === context.spec.ci_workflow.file);

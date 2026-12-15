@@ -1,12 +1,12 @@
 import { readBase } from "./base.ts";
 import {
   allManifests,
-  type Context,
   fileReader,
   listFiles,
   repositoryName,
   workspacePackages,
 } from "./context.ts";
+import type { Context } from "./context.ts";
 import { addDays, addMonths } from "./dates.ts";
 import type { Check, Finding, Problem } from "./finding.ts";
 import { matchesAny } from "./glob.ts";
@@ -20,16 +20,11 @@ import { typescriptChecks } from "./rules/typescript.ts";
 import { versionChecks } from "./rules/versions.ts";
 import { workflowChecks } from "./rules/workflows.ts";
 import { wranglerChecks } from "./rules/wrangler.ts";
-import {
-  type Exemption,
-  missingSettings,
-  parseSettings,
-  PERMANENT,
-  SETTINGS_PATH,
-  type Settings,
-} from "./settings.ts";
+import { missingSettings, parseSettings, PERMANENT, SETTINGS_PATH } from "./settings.ts";
+import type { Exemption, Settings } from "./settings.ts";
 import type { Rule, Spec } from "./spec.ts";
-import { type Fetch, fetchVisibility } from "./visibility.ts";
+import { fetchVisibility } from "./visibility.ts";
+import type { Fetch } from "./visibility.ts";
 
 export const checks: Record<string, Check> = {
   ...documentChecks,

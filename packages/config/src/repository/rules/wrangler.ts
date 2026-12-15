@@ -1,5 +1,6 @@
 import { addMonths } from "../dates.ts";
-import { type Check, type Problem, problem } from "../finding.ts";
+import { problem } from "../finding.ts";
+import type { Check, Problem } from "../finding.ts";
 import { matchesAny } from "../glob.ts";
 import { isRecord, parseJsonc } from "../jsonc.ts";
 
@@ -36,6 +37,9 @@ const wranglerConfig: Check = ({ files, read, spec, today }) => {
       const config = readConfig(read(path) ?? "");
       if (config === undefined) {
         return [problem("wrangler の設定を読めません。", path)];
+      }
+      if (config["main"] === undefined && config["assets"] === undefined) {
+        return [];
       }
       return configProblems(config, oldest).map((message) => problem(message, path));
     });

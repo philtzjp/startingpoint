@@ -1,5 +1,6 @@
 import type { Context, PackageJson, WorkspacePackage } from "../context.ts";
-import { type Check, type Problem, problem } from "../finding.ts";
+import { problem } from "../finding.ts";
+import type { Check, Problem } from "../finding.ts";
 
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const PROTOCOL = /^(?:workspace|catalog|link|file|git\+[a-z]+|git|github|https?):/;
