@@ -186,8 +186,8 @@ importers:
   .:
     devDependencies:
       '@startingpoint/config':
-        specifier: https://github.com/philtzjp/startingpoint/releases/download/v0.2.0/startingpoint-config-0.2.0.tgz
-        version: https://github.com/philtzjp/startingpoint/releases/download/v0.2.0/startingpoint-config-0.2.0.tgz(vite-plus@1.7.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))(vitest@5.1.0)(yaml@2.9.1))
+        specifier: https://github.com/philtzjp/startingpoint/releases/download/v0.3.2/startingpoint-config-0.3.2.tgz
+        version: https://github.com/philtzjp/startingpoint/releases/download/v0.3.2/startingpoint-config-0.3.2.tgz(vite-plus@1.7.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))(vitest@5.1.0)(yaml@2.9.1))
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -732,9 +732,9 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@startingpoint/config@https://github.com/philtzjp/startingpoint/releases/download/v0.2.0/startingpoint-config-0.2.0.tgz':
-    resolution: {integrity: sha512-fLWwdj/14v7KQ5sNLQ5In01aQOA5RN2QVv1+HlkLOjEzL49P9J1gENlsxSf+kyy9kh/Ufn4xohVqBn8aZ7ulnw==, tarball: https://github.com/philtzjp/startingpoint/releases/download/v0.2.0/startingpoint-config-0.2.0.tgz}
-    version: 0.2.0
+  '@startingpoint/config@https://github.com/philtzjp/startingpoint/releases/download/v0.3.2/startingpoint-config-0.3.2.tgz':
+    resolution: {integrity: sha512-gjE1byhP9O5X4B4aa5OoQAEKtLU7q9AWqxiHbEA8+SQD5IHxRLcrxsicqVDlHThsC/XNVpE+adUjfYj18NEevQ==, tarball: https://github.com/philtzjp/startingpoint/releases/download/v0.3.2/startingpoint-config-0.3.2.tgz}
+    version: 0.3.2
     hasBin: true
     peerDependencies:
       vite-plus: '>=1.0.0'
@@ -2115,7 +2115,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@startingpoint/config@https://github.com/philtzjp/startingpoint/releases/download/v0.2.0/startingpoint-config-0.2.0.tgz(vite-plus@1.7.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))(vitest@5.1.0)(yaml@2.9.1))':
+  '@startingpoint/config@https://github.com/philtzjp/startingpoint/releases/download/v0.3.2/startingpoint-config-0.3.2.tgz(vite-plus@1.7.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.1))(vitest@5.1.0)(yaml@2.9.1))':
     dependencies:
       yaml: 2.9.1
     optionalDependencies:
