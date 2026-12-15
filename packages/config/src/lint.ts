@@ -142,32 +142,36 @@ export function parseAddedLines(diff: string): Map<string, AddedLines> {
   return files;
 }
 
-function baseRef(root: string): string | undefined {
-  const branch = process.env["GITHUB_BASE_REF"];
-  if (branch === undefined || branch === "") {
-    return undefined;
-  }
-  const ref = `origin/${branch}`;
+function verified(root: string, ref: string): string | undefined {
   return git(root, ["rev-parse", "--verify", "--quiet", ref]) === undefined ? undefined : ref;
+}
+
+function baseRef(root: string): string {
+  const branch = process.env["GITHUB_BASE_REF"];
+  const candidates = [
+    ...(branch === undefined || branch === "" ? [] : [`origin/${branch}`]),
+    "origin/HEAD",
+    "origin/main",
+  ];
+  for (const candidate of candidates) {
+    const ref = verified(root, candidate);
+    if (ref !== undefined) {
+      return ref;
+    }
+  }
+  return "HEAD";
 }
 
 function collectChanges(root: string): Changes {
   const base = baseRef(root);
-  const range = base === undefined ? ["HEAD"] : [`${base}...HEAD`];
-  const diff = git(root, ["diff", "--no-color", "--no-ext-diff", "-U0", ...range]) ?? "";
+  const diff = git(root, ["diff", "--no-color", "--no-ext-diff", "-U0", base]) ?? "";
   const files = parseAddedLines(diff);
   const untracked = git(root, ["ls-files", "--others", "--exclude-standard"]) ?? "";
-  for (const path of untracked.split("\n").filter((p) => p !== "")) {
+  const added = git(root, ["diff", "--name-only", "--diff-filter=A", base]) ?? "";
+  for (const path of [...untracked.split("\n"), ...added.split("\n")].filter((p) => p !== "")) {
     files.set(path, { all: true, lines: new Set<number>() });
   }
-  const added =
-    base === undefined
-      ? ""
-      : (git(root, ["diff", "--name-only", "--diff-filter=A", ...range]) ?? "");
-  for (const path of added.split("\n").filter((p) => p !== "")) {
-    files.set(path, { all: true, lines: new Set<number>() });
-  }
-  return { root, base: base ?? "HEAD", files };
+  return { root, base, files };
 }
 
 const changes_by_root = new Map<string, Changes | undefined>();
