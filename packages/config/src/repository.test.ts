@@ -28,10 +28,21 @@ describe("spec", () => {
     }
   });
 
-  it("keeps only pnpm's built-in names as errors among the script rules", () => {
+  it("keeps only pnpm's built-in names and the rules promoted in 0.3.1 as errors", () => {
     const errors = spec.rules.filter((rule) => rule.level === "error").map((rule) => rule.id);
 
-    expect(errors).toEqual(["reserved-script-names"]);
+    expect(errors.sort()).toEqual(
+      [
+        "actions-current",
+        "ci-tests",
+        "ci-workflow",
+        "dependency-versions",
+        "fallow-baseline",
+        "reserved-script-names",
+        "tsconfig-strictness",
+        "wrangler-config",
+      ].sort(),
+    );
   });
 
   it("matches the hashes of the hooks in this repository", () => {

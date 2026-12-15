@@ -66,7 +66,7 @@
     },
     {
       "id": "actions-current",
-      "level": "warning",
+      "level": "error",
       "categories": "all",
       "description": "uses の Actions を spec の actions の SHA で呼ぶ"
     },
@@ -78,7 +78,7 @@
     },
     {
       "id": "wrangler-config",
-      "level": "warning",
+      "level": "error",
       "categories": "all",
       "description": "wrangler の設定で observability を有効にし、workers_dev を false にし、compatibility_date を決まった月数より古くしない"
     },
@@ -90,13 +90,13 @@
     },
     {
       "id": "ci-workflow",
-      "level": "warning",
+      "level": "error",
       "categories": "all",
       "description": "CI は .github/workflows/ci.yml に置き、名前を ci、トリガーを main への pull_request だけ、concurrency を決まった形にし、verify のジョブを持つ"
     },
     {
       "id": "ci-tests",
-      "level": "warning",
+      "level": "error",
       "categories": "all",
       "description": "Reusable CI の run-test を false にしない。テストのないリポジトリは例外に理由を書く"
     },
@@ -159,7 +159,7 @@
     },
     {
       "id": "dependency-versions",
-      "level": "warning",
+      "level": "error",
       "categories": "all",
       "description": "spec の dependency_versions にある依存は、その版にする。ワークスペースの外の package.json と pnpm の catalog も確かめる"
     },
@@ -207,7 +207,7 @@
     },
     {
       "id": "tsconfig-strictness",
-      "level": "warning",
+      "level": "error",
       "categories": "all",
       "requires": "package-json",
       "description": "tsconfig で @startingpoint/config/tsconfig の型検査の設定を緩めない。緩めるときは .github/repository.yml の例外に options と一緒に書く"
@@ -221,7 +221,7 @@
     },
     {
       "id": "fallow-baseline",
-      "level": "warning",
+      "level": "error",
       "categories": "all",
       "requires": "package-json",
       "description": "fallow の baseline を置くときは .github/repository.yml の例外に書き、件数を main より増やさない"

@@ -369,16 +369,16 @@ describe("checkRepository", () => {
       "warning:pull-request-ci",
       "warning:actions-pinned",
       "warning:actions-pinned",
-      "warning:actions-current",
-      "warning:actions-current",
+      "error:actions-current",
+      "error:actions-current",
       "warning:release-workflows",
       "warning:release-workflows",
       "warning:release-workflows",
       "warning:reusable-ci-version",
-      "warning:ci-workflow",
-      "warning:ci-workflow",
-      "warning:ci-workflow",
-      "warning:ci-workflow",
+      "error:ci-workflow",
+      "error:ci-workflow",
+      "error:ci-workflow",
+      "error:ci-workflow",
     ]);
   });
 
@@ -579,10 +579,10 @@ describe("rules added in 0.3.0", () => {
 
     expect(rulesOf(result)).toEqual([
       "warning:exact-versions",
-      "warning:dependency-versions",
-      "warning:dependency-versions",
-      "warning:dependency-versions",
-      "warning:dependency-versions",
+      "error:dependency-versions",
+      "error:dependency-versions",
+      "error:dependency-versions",
+      "error:dependency-versions",
     ]);
     expect(result.findings.map((f) => f.path)).toEqual([
       "tools/gui/package.json",
@@ -638,10 +638,10 @@ describe("rules added in 0.3.0", () => {
 
     expect(rulesOf(await run({ ...files, ".github/repository.yml": undefined }))).toEqual([
       "warning:repository-file",
-      "warning:fallow-baseline",
+      "error:fallow-baseline",
     ]);
     expect(rulesOf(await run(files))).toEqual([]);
-    expect(rulesOf(await run(files, { env, fetcher }))).toEqual(["warning:fallow-baseline"]);
+    expect(rulesOf(await run(files, { env, fetcher }))).toEqual(["error:fallow-baseline"]);
     expect(calls).toContain(
       "https://api.github.com/repos/philtzjp/sample/contents/.config/fallow/dupes-baseline.json?ref=main",
     );
@@ -705,7 +705,7 @@ describe("rules added in 0.3.0", () => {
   it("requires a declared exemption to turn the tests off in CI", async () => {
     const ci =
       (compliantFiles()[".github/workflows/ci.yml"] ?? "") + "    with:\n      run-test: false\n";
-    expect(rulesOf(await run({ ".github/workflows/ci.yml": ci }))).toEqual(["warning:ci-tests"]);
+    expect(rulesOf(await run({ ".github/workflows/ci.yml": ci }))).toEqual(["error:ci-tests"]);
   });
 
   it("checks the kinds and the dates of exemptions", async () => {
