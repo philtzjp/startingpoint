@@ -6,7 +6,14 @@ import { isRecord, parseJsonc } from "../jsonc.ts";
 import { dependencies } from "./packages.ts";
 
 const SOURCE_FILE_PATTERN = /\.(?:[cm]?[jt]sx?|vue)$/;
+const RUST_FILE_PATTERN = /\.rs$/;
 const TEST_FILE_PATTERN = /(?:^|\/)(?:test|tests|__tests__)\/|\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const RUST_TEST_FILE_PATTERN = /(?:^|\/)tests\/|(?:^|\/)tests?\.rs$|_tests\.rs$/;
+const CARGO_SENTRY_DEP_PATTERN = /^\s*sentry\s*=/m;
+const RUST_FULL_SAMPLE_RATE_PATTERN =
+  /\bDEFAULT_TRACES_SAMPLE_RATE\b[^=\n]*=\s*1(?:\.0+)?(?:_?f(?:32|64))?\b/;
+const RUST_GUARD_STRUCT_PATTERN =
+  /\bstruct\s+([A-Za-z0-9_]+)\s*\{[^}]*\bClientInitGuard\b[^}]*\}/gs;
 const DEPRECATED_V10_OPTION_PATTERN = /\b(sendDefaultPii|enableLogs)\s*:/g;
 const SERVE_TUNNEL_CALL_PATTERN = /\bserveTunnelIntegration\s*\(([^)]*)\)/g;
 const RAW_WAIT_UNTIL_PATTERN = /\.waitUntil\s*\(/;
@@ -212,11 +219,84 @@ function checkWranglerFile(
     : [];
 }
 
+function hasRustSentryCrate(context: Context): boolean {
+  return context.files.some((file_path) => {
+    if (file_path !== "Cargo.toml" && !file_path.endsWith("/Cargo.toml")) {
+      return false;
+    }
+    if (matchesAny(file_path, context.spec.file_names.ignored)) {
+      return false;
+    }
+    return CARGO_SENTRY_DEP_PATTERN.test(context.read(file_path) ?? "");
+  });
+}
+
+function stripRustTestAndComments(source: string): string {
+  const prod_only = source.split("#[cfg(test)]")[0] ?? "";
+  return prod_only.replace(/\/\/[^\n]*/g, "");
+}
+
+function hasInfoInRustLogLayer(prod_source: string): boolean {
+  const marker = "LogLayer::new";
+  const start = prod_source.indexOf(marker);
+  if (start === -1) {
+    return false;
+  }
+  const rest = prod_source.slice(start);
+  const next_fn = rest.search(/\n\s*(?:pub(?:\([^)]*\))?\s+)?fn\s+/);
+  const block = next_fn === -1 ? rest : rest.slice(0, next_fn);
+  return /\bLevel::INFO\b/.test(block);
+}
+
+function checkRustSentryFile(file_path: string, raw_source: string): Problem[] {
+  if (
+    !RUST_FILE_PATTERN.test(file_path) ||
+    RUST_TEST_FILE_PATTERN.test(file_path) ||
+    !raw_source.includes("sentry::")
+  ) {
+    return [];
+  }
+  const prod = stripRustTestAndComments(raw_source);
+  const problems: Problem[] = [];
+  if (RUST_FULL_SAMPLE_RATE_PATTERN.test(prod)) {
+    problems.push(
+      problem(
+        "DEFAULT_TRACES_SAMPLE_RATE に 1.0 を固定せず、低い既定値 (0.05 など) と環境変数による動的引き上げを使ってください。",
+        file_path,
+      ),
+    );
+  }
+  if (hasInfoInRustLogLayer(prod)) {
+    problems.push(
+      problem(
+        "Sentry の LogLayer に Level::INFO を流さず、WARN と ERROR に限定してください (INFO は BreadcrumbLayer に留めます)。",
+        file_path,
+      ),
+    );
+  }
+  for (const match of prod.matchAll(RUST_GUARD_STRUCT_PATTERN)) {
+    const guard_name = match[1];
+    if (guard_name !== undefined) {
+      const drop_pattern = new RegExp(`\\bimpl\\s+Drop\\s+for\\s+${guard_name}\\b`);
+      if (!drop_pattern.test(prod)) {
+        problems.push(
+          problem(
+            `${guard_name} に impl Drop を実装し、短命プロセスや早期終了でもセッション終了とフラッシュが行われるようにしてください。`,
+            file_path,
+          ),
+        );
+      }
+    }
+  }
+  return problems;
+}
+
 function checkSingleFile(
   file_path: string,
   context: Context,
   wrangler_names: Set<string>,
   worker_sentry_dirs: string[],
+  has_rust_sentry: boolean,
 ): Problem[] {
   if (matchesAny(file_path, context.spec.file_names.ignored)) {
     return [];
@@ -224,6 +304,9 @@ function checkSingleFile(
   const basename = file_path.split("/").pop() ?? "";
   if (wrangler_names.has(basename)) {
     return checkWranglerFile(file_path, context, worker_sentry_dirs);
+  }
+  if (has_rust_sentry && RUST_FILE_PATTERN.test(file_path)) {
+    return checkRustSentryFile(file_path, context.read(file_path) ?? "");
   }
   if (isSkippedSourcePath(file_path)) {
     return [];
@@ -239,8 +322,9 @@ function checkSingleFile(
 const sentryConfig: Check = (context) => {
   const wrangler_names = new Set(context.spec.wrangler.files);
   const worker_sentry_dirs = collectWorkerSentryDirs(context);
+  const has_rust_sentry = hasRustSentryCrate(context);
   return context.files.flatMap((file_path) =>
-    checkSingleFile(file_path, context, wrangler_names, worker_sentry_dirs),
+    checkSingleFile(file_path, context, wrangler_names, worker_sentry_dirs, has_rust_sentry),
   );
 };
 

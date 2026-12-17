@@ -31,6 +31,10 @@ import type { Logger } from "./log.ts";
 
 export type { CronTriggerMonitorSettings, ExhaustiveDataCollection, SeverityLevel };
 
+export type TracesSampler = NonNullable<CloudflareOptions["tracesSampler"]>;
+
+export type TracesSamplingContext = Parameters<TracesSampler>[0];
+
 export type ConsoleLogLevel = "debug" | "info" | "log" | "warn" | "error";
 
 export type CollectBehavior = ExhaustiveDataCollection["cookies"];
@@ -67,6 +71,7 @@ export type DataCollectionOverrides = {
 export type SentryEnvLike = {
   readonly SENTRY_DSN?: string | undefined;
   readonly SENTRY_ENVIRONMENT?: string | undefined;
+  readonly SENTRY_TRACES_SAMPLE_RATE?: string | undefined;
   readonly CF_VERSION_METADATA?: { readonly id?: string | undefined } | undefined;
 };
 
@@ -87,6 +92,8 @@ export type SentryWorkerOptions<Env = SentryEnvLike> = {
   readonly environment?: string | ((env: Env) => string | undefined);
   readonly release?: string | ((env: Env) => string | undefined);
   readonly tracesSampleRate?: number;
+  readonly tracesSampler?: TracesSampler;
+  readonly excludedTracePaths?: readonly string[];
   readonly dataCollection?: DataCollectionOverrides;
   readonly consoleLogLevels?: readonly ConsoleLogLevel[];
   readonly cron?: SentryCronConfig;
@@ -209,11 +216,15 @@ export type WorkerHandlerLike<Env = SentryEnvLike, QueueBody = unknown> = {
   [key: string]: unknown;
 };
 
-const DEFAULT_CONSOLE_LOG_LEVELS: readonly ConsoleLogLevel[] = ["log", "info", "warn", "error"];
+export const DEFAULT_TRACES_SAMPLE_RATE = 0.05;
+export const DEFAULT_CONSOLE_LOG_LEVELS: readonly ConsoleLogLevel[] = ["warn", "error"];
+const DEFAULT_EXCLUDED_TRACE_PATHS: readonly string[] = ["/health"];
+const DEFAULT_TUNNEL_PATH = "/monitoring";
 const DEFAULT_FLUSH_TIMEOUT_MS = 2000;
 const DEFAULT_HEALTH_TIMEOUT_MS = 2000;
 const SENTRY_ERROR_REPORTED_KEY = "__startingpoint_sentry_error_reported__";
 const ORM_PARAMS_STACK_PATTERN = /\r?\nparams:[\s\S]*?(?=\r?\n\s+at\s|$)/;
+const HTTP_SPAN_METHOD_PREFIX = /^(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)\s+/i;
 
 export const DEFAULT_DATA_COLLECTION = {
   userInfo: false,
@@ -339,14 +350,21 @@ export function hasSentryDsn<Env>(env: Env, options?: SentryWorkerOptions<Env>):
   return readEnvDsn(env, options) !== undefined;
 }
 
+function resolveTunnelConfig<Env>(
+  env: Env,
+  options?: SentryWorkerOptions<Env>,
+): SentryTunnelConfig | undefined {
+  if (options?.tunnel === undefined) {
+    return undefined;
+  }
+  return typeof options.tunnel === "function" ? options.tunnel(env) : options.tunnel;
+}
+
 function resolveTunnelIntegration<Env>(
   env: Env,
   options?: SentryWorkerOptions<Env>,
 ): SentryIntegration | undefined {
-  if (options?.tunnel === undefined) {
-    return undefined;
-  }
-  const tunnel_config = typeof options.tunnel === "function" ? options.tunnel(env) : options.tunnel;
+  const tunnel_config = resolveTunnelConfig(env, options);
   if (tunnel_config === undefined) {
     return undefined;
   }
@@ -365,6 +383,117 @@ function resolveTunnelIntegration<Env>(
     ...(tunnel_config.path !== undefined ? { path: tunnel_config.path } : {}),
     ...(tunnel_config.basePath !== undefined ? { basePath: tunnel_config.basePath } : {}),
   }) as SentryIntegration;
+}
+
+function clampSampleRate(rate: number): number {
+  if (!Number.isFinite(rate)) {
+    return DEFAULT_TRACES_SAMPLE_RATE;
+  }
+  return Math.min(1, Math.max(0, rate));
+}
+
+export function resolveTracesSampleRate<Env>(env: Env, options?: SentryWorkerOptions<Env>): number {
+  if (options?.tracesSampleRate !== undefined) {
+    return clampSampleRate(options.tracesSampleRate);
+  }
+  const raw_env_rate = nonEmptyString(
+    (env as SentryEnvLike | undefined)?.SENTRY_TRACES_SAMPLE_RATE,
+  );
+  if (raw_env_rate !== undefined) {
+    const parsed_rate = Number(raw_env_rate);
+    if (Number.isFinite(parsed_rate)) {
+      return clampSampleRate(parsed_rate);
+    }
+  }
+  return DEFAULT_TRACES_SAMPLE_RATE;
+}
+
+function pathnameFromCandidate(raw: unknown): string | undefined {
+  const text = nonEmptyString(raw);
+  if (text === undefined) {
+    return undefined;
+  }
+  const without_method = text.replace(HTTP_SPAN_METHOD_PREFIX, "").trim();
+  if (without_method.startsWith("http://") || without_method.startsWith("https://")) {
+    try {
+      return new URL(without_method).pathname;
+    } catch {
+      return undefined;
+    }
+  }
+  if (!without_method.startsWith("/")) {
+    return undefined;
+  }
+  const query_index = without_method.indexOf("?");
+  return query_index === -1 ? without_method : without_method.slice(0, query_index);
+}
+
+function extractSampledPathname(sampling_context: TracesSamplingContext): string | undefined {
+  const attributes = sampling_context.attributes as Record<string, unknown> | undefined;
+  const candidates: unknown[] = [
+    attributes?.["url.path"],
+    attributes?.["http.target"],
+    attributes?.["http.route"],
+    attributes?.["url.full"],
+    sampling_context.normalizedRequest?.url,
+    sampling_context.location?.pathname,
+    sampling_context.name,
+  ];
+  for (const candidate of candidates) {
+    const pathname = pathnameFromCandidate(candidate);
+    if (pathname !== undefined) {
+      return pathname;
+    }
+  }
+  return undefined;
+}
+
+function normalizePathPrefix(prefix: string): string {
+  const with_leading = prefix.startsWith("/") ? prefix : `/${prefix}`;
+  return with_leading.length > 1 && with_leading.endsWith("/")
+    ? with_leading.slice(0, -1)
+    : with_leading;
+}
+
+function isExcludedTracePathname<Env>(
+  pathname: string,
+  env: Env,
+  options?: SentryWorkerOptions<Env>,
+): boolean {
+  const exact_paths = new Set(options?.excludedTracePaths ?? DEFAULT_EXCLUDED_TRACE_PATHS);
+  const tunnel_config = resolveTunnelConfig(env, options);
+  if (tunnel_config !== undefined) {
+    if (tunnel_config.basePath !== undefined && tunnel_config.basePath.trim() !== "") {
+      const prefix = normalizePathPrefix(tunnel_config.basePath.trim());
+      if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+        return true;
+      }
+    } else {
+      exact_paths.add(normalizePathPrefix(tunnel_config.path?.trim() || DEFAULT_TUNNEL_PATH));
+    }
+  }
+  return exact_paths.has(pathname);
+}
+
+export function createDefaultTracesSampler<Env>(
+  env: Env,
+  options?: SentryWorkerOptions<Env>,
+): TracesSampler {
+  return (sampling_context) => {
+    try {
+      const pathname = extractSampledPathname(sampling_context);
+      if (pathname !== undefined && isExcludedTracePathname(pathname, env, options)) {
+        return 0;
+      }
+      const fallback_rate = resolveTracesSampleRate(env, options);
+      return typeof sampling_context.inheritOrSampleWith === "function"
+        ? sampling_context.inheritOrSampleWith(fallback_rate)
+        : fallback_rate;
+    } catch (error: unknown) {
+      logFallback("sentry.traces_sampler.failed", error);
+      return DEFAULT_TRACES_SAMPLE_RATE;
+    }
+  };
 }
 
 function resolveOptionString<Env>(
@@ -426,10 +555,11 @@ export function buildCloudflareOptions<Env>(
     }
 
     const release = resolveRelease(env, options);
+    const traces_sampler = options?.tracesSampler ?? createDefaultTracesSampler(env, options);
     const cloudflare_options: CloudflareOptions = {
       dsn,
       environment: resolveEnvironment(env, options),
-      tracesSampleRate: options?.tracesSampleRate ?? 1.0,
+      tracesSampler: traces_sampler,
       dataCollection: resolveDataCollection(options?.dataCollection),
       integrations,
       ...(release !== undefined ? { release } : {}),

@@ -106,9 +106,12 @@ import {
   buildCloudflareOptions,
   captureFailure,
   countMetric,
+  createDefaultTracesSampler,
   createHealthHandler,
   createLibraryErrorReporter,
+  DEFAULT_CONSOLE_LOG_LEVELS,
   DEFAULT_DATA_COLLECTION,
+  DEFAULT_TRACES_SAMPLE_RATE,
   defer,
   distributionMetric,
   gaugeMetric,
@@ -116,13 +119,14 @@ import {
   honoSentryMiddleware,
   honoSentryResponseMiddleware,
   resolveDataCollection,
+  resolveTracesSampleRate,
   withAiSpan,
   wrapDurableObject,
   wrapMcpServer,
   wrapQueueConsumer,
   wrapWorker,
 } from "./sentry.ts";
-import type { HonoContextLike } from "./sentry.ts";
+import type { HonoContextLike, TracesSamplingContext } from "./sentry.ts";
 
 function makeHonoContext(method: string, path: string, response_status = 200): HonoContextLike {
   const store = new Map<string, unknown>([["requestId", "req-test-1"]]);
@@ -194,7 +198,10 @@ describe("dataCollection and options", () => {
       expect(configured?.environment).toBe("production");
       expect(configured?.dataCollection).toEqual(DEFAULT_DATA_COLLECTION);
       expect(configured?.rpcTracePropagationBindings).toEqual(["DO_BINDING"]);
-      expect(sentry_mocks.consoleLoggingIntegration).toHaveBeenCalled();
+      expect(sentry_mocks.consoleLoggingIntegration).toHaveBeenCalledWith({
+        levels: ["warn", "error"],
+      });
+      expect(DEFAULT_CONSOLE_LOG_LEVELS).toEqual(["warn", "error"]);
       expect(sentry_mocks.cronTriggersIntegration).toHaveBeenCalled();
       expect(sentry_mocks.serveTunnelIntegration).toHaveBeenCalledWith({
         allowedDsns: ["https://browser@o1.ingest.us.sentry.io/2"],
@@ -202,6 +209,47 @@ describe("dataCollection and options", () => {
     } finally {
       error_spy.mockRestore();
     }
+  });
+
+  it("drops /health and tunnel spans to 0 while sampling regular spans at 0.05 or SENTRY_TRACES_SAMPLE_RATE", () => {
+    const make_sampling_context = (
+      name: string,
+      attributes: Record<string, unknown> = {},
+      inherited?: number,
+    ): TracesSamplingContext => ({
+      name,
+      attributes,
+      inheritOrSampleWith: (fallback_rate: number) => inherited ?? fallback_rate,
+    });
+
+    expect(DEFAULT_TRACES_SAMPLE_RATE).toBe(0.05);
+    expect(resolveTracesSampleRate({})).toBe(0.05);
+    expect(resolveTracesSampleRate({ SENTRY_TRACES_SAMPLE_RATE: "0.25" })).toBe(0.25);
+    expect(
+      resolveTracesSampleRate({ SENTRY_TRACES_SAMPLE_RATE: "0.25" }, { tracesSampleRate: 0.8 }),
+    ).toBe(0.8);
+
+    const sampler = createDefaultTracesSampler(
+      { SENTRY_DSN: "https://key@o1.ingest.us.sentry.io/1" },
+      { tunnel: { allowedDsns: ["https://browser@o1.ingest.us.sentry.io/2"] } },
+    );
+    expect(sampler(make_sampling_context("GET /health"))).toBe(0);
+    expect(sampler(make_sampling_context("http.server", { "url.path": "/health" }))).toBe(0);
+    expect(sampler(make_sampling_context("POST /monitoring?o=1"))).toBe(0);
+    expect(sampler(make_sampling_context("GET /api/items"))).toBe(0.05);
+    expect(sampler(make_sampling_context("GET /api/items", {}, 1))).toBe(1);
+
+    const base_tunnel_sampler = createDefaultTracesSampler(
+      { SENTRY_TRACES_SAMPLE_RATE: "0.4" },
+      {
+        tunnel: {
+          allowedDsns: ["https://browser@o1.ingest.us.sentry.io/2"],
+          basePath: "/api/sentry",
+        },
+      },
+    );
+    expect(base_tunnel_sampler(make_sampling_context("POST /api/sentry/envelope"))).toBe(0);
+    expect(base_tunnel_sampler(make_sampling_context("GET /api/orders"))).toBe(0.4);
   });
 });
 
