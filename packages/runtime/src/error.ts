@@ -84,6 +84,30 @@ const DEFAULT_STATUS_TITLES: Readonly<Record<number, string>> = {
 };
 
 const DEFAULT_MAX_DEPTH = 10;
+const ORM_PARAMS_MESSAGE_PATTERN = /\r?\nparams:[\s\S]*$/;
+const ORM_PARAMS_STACK_PATTERN = /\r?\nparams:[\s\S]*?(?=\r?\n\s+at\s|$)/;
+
+export function sanitizeErrorMessage(message: string): string {
+  return message.replace(ORM_PARAMS_MESSAGE_PATTERN, "");
+}
+
+function sanitizeErrorStack(stack: string): string {
+  return stack.replace(ORM_PARAMS_STACK_PATTERN, "");
+}
+
+export function formatErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return sanitizeErrorMessage(error.message);
+  }
+  if (typeof error === "string") {
+    return sanitizeErrorMessage(error);
+  }
+  try {
+    return sanitizeErrorMessage(String(error));
+  } catch {
+    return "[Unserializable]";
+  }
+}
 
 function statusTitle(status: number): string {
   return DEFAULT_STATUS_TITLES[status] ?? "Error";
@@ -123,10 +147,10 @@ export function isAppError(value: unknown): value is AppError {
 
 function serializeNonError(value: unknown): SerializedError {
   if (typeof value === "string") {
-    return { name: "NonError", message: value };
+    return { name: "NonError", message: sanitizeErrorMessage(value) };
   }
   try {
-    return { name: "NonError", message: String(value) };
+    return { name: "NonError", message: sanitizeErrorMessage(String(value)) };
   } catch {
     return { name: "NonError", message: "[Unserializable]" };
   }
@@ -141,7 +165,7 @@ function attachAppMetadata(error: Error, target: MutableSerializedError): void {
     }
   }
   if (error.stack !== undefined) {
-    target.stack = error.stack;
+    target.stack = sanitizeErrorStack(error.stack);
   }
 }
 
@@ -181,7 +205,7 @@ function serializeErrorNode(
 
   const result: MutableSerializedError = {
     name: error.name,
-    message: error.message,
+    message: sanitizeErrorMessage(error.message),
   };
   attachAppMetadata(error, result);
   attachNestedErrors(error, result, depth + 1, maxDepth, seen);

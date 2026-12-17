@@ -16,6 +16,7 @@ import { fallowChecks } from "./rules/fallow.ts";
 import { fileNameChecks } from "./rules/file-names.ts";
 import { hookChecks } from "./rules/hooks.ts";
 import { packageChecks } from "./rules/packages.ts";
+import { sentryChecks } from "./rules/sentry.ts";
 import { typescriptChecks } from "./rules/typescript.ts";
 import { versionChecks } from "./rules/versions.ts";
 import { workflowChecks } from "./rules/workflows.ts";
@@ -35,6 +36,7 @@ export const checks: Record<string, Check> = {
   ...fileNameChecks,
   ...versionChecks,
   ...wranglerChecks,
+  ...sentryChecks,
   ...typescriptChecks,
   ...fallowChecks,
 };

@@ -83,6 +83,12 @@
       "description": "wrangler の設定で observability を有効にし、workers_dev を false にし、compatibility_date を決まった月数より古くしない"
     },
     {
+      "id": "sentry-config",
+      "level": "warning",
+      "categories": "all",
+      "description": "@sentry/* 利用時の version_metadata・Workers tracing 併用・serveTunnelIntegration の allowedDsns・Queue の max_retries 一致・生の waitUntil・v10 廃止オプションを検査する"
+    },
+    {
       "id": "reusable-ci-version",
       "level": "warning",
       "categories": "all",
@@ -536,6 +542,24 @@
     },
     "@modelcontextprotocol/sdk": {
       "version": "1.32.2"
+    },
+    "@opentelemetry/api": {
+      "version": "1.10.0"
+    },
+    "@sentry/browser": {
+      "version": "11.27.0"
+    },
+    "@sentry/cloudflare": {
+      "version": "11.27.0"
+    },
+    "@sentry/core": {
+      "version": "11.27.0"
+    },
+    "@sentry/nuxt": {
+      "version": "11.27.0"
+    },
+    "@sentry/vite-plugin": {
+      "version": "11.27.0"
     },
     "@types/node": {
       "version": "26.6.12"
