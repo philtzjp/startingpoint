@@ -177,7 +177,7 @@ philtzjp/skills にあるスキルの一覧は次で確認できます。
 DISABLE_TELEMETRY=1 vp dlx skills add philtzjp/skills --list
 ```
 
-- hono、db、e2e、analytics、errorpage などは、実際にその作業をするときに足します。「いつか使うかもしれない」段階では入れません。1 のコマンドに `-s <スキル名>` を足して実行してください。
+- hono、db、e2e、analytics、errorpage、sentry などは、実際にその作業をするときに足します。「いつか使うかもしれない」段階では入れません。1 のコマンドに `-s <スキル名>` を足して実行してください。
 - E2E テストは [e2e](https://e2e.com/) で書きます。書くときは `-s e2e` を足してください。
 - そのリポジトリでいつも使うなら、`package.json` の `skills` スクリプトか AGENTS.md のコマンドに `-s <スキル名>` を足す PR を出します。
 - 入れたスキルを直接編集しないでください。次に入れたときに上書きされ、他のメンバーにも届きません。
