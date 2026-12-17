@@ -86,7 +86,7 @@
       "id": "sentry-config",
       "level": "warning",
       "categories": "all",
-      "description": "@sentry/* 利用時の version_metadata・Workers tracing 併用・serveTunnelIntegration の allowedDsns・Queue の max_retries 一致・生の waitUntil・v10 廃止オプションを検査する"
+      "description": "@sentry/* と Rust sentry クレート利用時の version_metadata・Workers tracing 併用・serveTunnelIntegration の allowedDsns・Queue の max_retries 一致・生の waitUntil・v10 廃止オプション・Rust のトレース既定値と LogLayer レベルと Drop フラッシュを検査する"
     },
     {
       "id": "reusable-ci-version",

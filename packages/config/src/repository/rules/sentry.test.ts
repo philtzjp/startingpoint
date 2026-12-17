@@ -179,4 +179,72 @@ describe("sentry-config and dependency-versions rules", () => {
     expect(sentry_findings).toEqual([]);
     expect(dep_findings).toEqual([]);
   });
+
+  it("flags Rust sentry telemetry with 1.0 default trace rate, INFO in LogLayer, or missing Drop on ClientInitGuard wrapper", async () => {
+    const bad_root = makeTempRepo({
+      "packages/log/Cargo.toml": '[package]\nname = "log"\n[dependencies]\nsentry = "0.49.6"\n',
+      "packages/log/src/telemetry.rs": [
+        "use sentry::ClientInitGuard;",
+        "pub const DEFAULT_TRACES_SAMPLE_RATE: f32 = 1.0;",
+        "pub struct SentryTelemetryGuard {",
+        "    _guard: Option<ClientInitGuard>,",
+        "}",
+        "pub fn sentryLogLayer() {",
+        "    let _ = sentry::integrations::tracing::LogLayer::new();",
+        "    let _ = tracing::Level::INFO;",
+        "}",
+      ].join("\n"),
+    });
+
+    const bad_result = await checkRepository({
+      root: bad_root,
+      spec: SPEC,
+      env: {},
+      today: "2026-12-17",
+      fetcher: offline,
+    });
+    const bad_messages = bad_result.findings
+      .filter((finding) => finding.rule === "sentry-config")
+      .map((finding) => finding.message);
+
+    expect(bad_messages.some((message) => message.includes("DEFAULT_TRACES_SAMPLE_RATE"))).toBe(
+      true,
+    );
+    expect(bad_messages.some((message) => message.includes("LogLayer"))).toBe(true);
+    expect(bad_messages.some((message) => message.includes("SentryTelemetryGuard"))).toBe(true);
+
+    const good_root = makeTempRepo({
+      "packages/log/Cargo.toml": '[package]\nname = "log"\n[dependencies]\nsentry = "0.49.6"\n',
+      "packages/log/src/telemetry.rs": [
+        "use sentry::ClientInitGuard;",
+        "pub const DEFAULT_TRACES_SAMPLE_RATE: f32 = 0.05;",
+        "pub struct SentryTelemetryGuard {",
+        "    _guard: Option<ClientInitGuard>,",
+        "}",
+        "impl Drop for SentryTelemetryGuard {",
+        "    fn drop(&mut self) {}",
+        "}",
+        "pub fn sentryLogLayer() {",
+        "    let _ = sentry::integrations::tracing::LogLayer::new();",
+        "    let _ = tracing::Level::WARN;",
+        "}",
+        "pub fn sentryBreadcrumbLayer() {",
+        "    let _ = sentry::integrations::tracing::BreadcrumbLayer::new();",
+        "    let _ = tracing::Level::INFO;",
+        "}",
+      ].join("\n"),
+    });
+
+    const good_result = await checkRepository({
+      root: good_root,
+      spec: SPEC,
+      env: {},
+      today: "2026-12-17",
+      fetcher: offline,
+    });
+    const good_findings = good_result.findings.filter(
+      (finding) => finding.rule === "sentry-config",
+    );
+    expect(good_findings).toEqual([]);
+  });
 });
