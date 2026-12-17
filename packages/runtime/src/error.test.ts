@@ -4,7 +4,9 @@ import {
   AppError,
   createProblemDetails,
   createProblemResponse,
+  formatErrorMessage,
   isAppError,
+  sanitizeErrorMessage,
   serializeError,
   toProblemDetails,
 } from "./error.ts";
@@ -69,6 +71,26 @@ describe("AppError and serializeError", () => {
       name: "NonError",
       message: "plain failure",
     });
+  });
+
+  it("strips ORM bound params from serialized error message, stack, and formatted message", () => {
+    const raw_message =
+      "Failed query: select * from users where email = ?\nparams: alice@example.com,secret-token";
+    const orm_error = new Error(raw_message);
+    const wrapped = new AppError({
+      code: "DB_QUERY_FAILED",
+      message: "query failed",
+      cause: orm_error,
+    });
+
+    const serialized = serializeError(wrapped);
+    expect(serialized.cause?.message).toBe("Failed query: select * from users where email = ?");
+    expect(serialized.cause?.stack).not.toContain("alice@example.com");
+    expect(serialized.cause?.stack).not.toContain("secret-token");
+    expect(formatErrorMessage(orm_error)).toBe("Failed query: select * from users where email = ?");
+    expect(sanitizeErrorMessage(raw_message)).toBe(
+      "Failed query: select * from users where email = ?",
+    );
   });
 });
 

@@ -1,6 +1,6 @@
 {
   "name": "@startingpoint/runtime",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "license": "MIT",
   "files": [
     "dist"
@@ -9,7 +9,8 @@
   "exports": {
     "./env": "./src/env.ts",
     "./error": "./src/error.ts",
-    "./log": "./src/log.ts"
+    "./log": "./src/log.ts",
+    "./sentry": "./src/sentry.ts"
   },
   "publishConfig": {
     "exports": {
@@ -24,11 +25,28 @@
       "./log": {
         "types": "./dist/log.d.ts",
         "import": "./dist/log.js"
+      },
+      "./sentry": {
+        "types": "./dist/sentry.d.ts",
+        "import": "./dist/sentry.js"
       }
     }
   },
   "scripts": {
-    "build": "vp pack src/env.ts src/error.ts src/log.ts --dts --clean --platform neutral",
+    "build": "vp pack src/env.ts src/error.ts src/log.ts src/sentry.ts --dts --clean --platform neutral",
     "test": "vp test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261210.1",
+    "@opentelemetry/api": "1.10.0",
+    "@sentry/cloudflare": "11.27.0"
+  },
+  "peerDependencies": {
+    "@sentry/cloudflare": ">=11.0.0 <12.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@sentry/cloudflare": {
+      "optional": true
+    }
   }
 }
