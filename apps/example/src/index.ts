@@ -3,6 +3,8 @@ import type { EnvSource } from "@startingpoint/runtime/env";
 import { AppError, createProblemResponse, toProblemDetails } from "@startingpoint/runtime/error";
 import { createLogger } from "@startingpoint/runtime/log";
 import type { Logger } from "@startingpoint/runtime/log";
+import { createHealthHandler, defer, wrapWorker } from "@startingpoint/runtime/sentry";
+import type { ExecutionContextLike, SentryEnvLike } from "@startingpoint/runtime/sentry";
 
 const EXAMPLE_ENV_SCHEMA = {
   SERVICE_NAME: { type: "string", default: "example" },
@@ -13,6 +15,7 @@ const EXAMPLE_ENV_SCHEMA = {
     default: "development",
   },
   API_TOKEN: { type: "string", secret: true },
+  SENTRY_DSN: { type: "url", required: false },
 } as const;
 
 export type ExampleApp = {
@@ -67,4 +70,24 @@ export function createExampleApp(source?: EnvSource, sink?: (line: string) => vo
   };
 
   return { logger, handleRequest };
+}
+
+export function createExampleWorker(onBackgroundTask?: () => Promise<void>) {
+  const health = createHealthHandler<SentryEnvLike>({
+    version: "1",
+    releaseId: (env) => env.CF_VERSION_METADATA?.id,
+  });
+
+  return wrapWorker<SentryEnvLike>({
+    async fetch(request: Request, env: SentryEnvLike, ctx: ExecutionContextLike) {
+      const url = new URL(request.url);
+      if (url.pathname === "/health") {
+        return await health(env);
+      }
+      if (onBackgroundTask !== undefined) {
+        defer(ctx, "example.background", onBackgroundTask());
+      }
+      return Response.json({ ok: true });
+    },
+  });
 }

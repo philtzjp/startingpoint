@@ -1,7 +1,7 @@
 import { defineConfig } from "@startingpoint/config";
 import { describe, expect, it } from "vite-plus/test";
 
-import { createExampleApp } from "./index.ts";
+import { createExampleApp, createExampleWorker } from "./index.ts";
 
 describe("createExampleApp", () => {
   it("resolves shared Vite+ preset from @startingpoint/config", () => {
@@ -45,5 +45,45 @@ describe("createExampleApp", () => {
     for (const line of lines) {
       expect(line).not.toContain(secret);
     }
+  });
+
+  it("wraps example worker with thin Sentry MELT wiring and serves RFC health check", async () => {
+    const pending: Promise<unknown>[] = [];
+    let background_ran = false;
+    const worker = createExampleWorker(async () => {
+      background_ran = true;
+    });
+
+    const health_response = await worker.fetch!(
+      new Request("https://example.com/health"),
+      { CF_VERSION_METADATA: { id: "v-1" } },
+      {
+        waitUntil(promise) {
+          pending.push(promise);
+        },
+      },
+    );
+    expect(health_response.status).toBe(200);
+    expect(health_response.headers.get("content-type")).toBe(
+      "application/health+json; charset=utf-8",
+    );
+    expect(await health_response.json()).toEqual({
+      status: "pass",
+      version: "1",
+      releaseId: "v-1",
+    });
+
+    const ok_response = await worker.fetch!(
+      new Request("https://example.com/ping"),
+      {},
+      {
+        waitUntil(promise) {
+          pending.push(promise);
+        },
+      },
+    );
+    await Promise.all(pending);
+    expect(ok_response.status).toBe(200);
+    expect(background_ran).toBe(true);
   });
 });
