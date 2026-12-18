@@ -283,7 +283,7 @@
     ],
     "conventions_cli": ".agents/skills/conventions/cli.mjs",
     "canonical": {
-      ".vite-hooks/commit-msg": "1f6be7e309943acc6ed36f13e4b7a8463879452facbe0fab1235e756c8180483",
+      ".vite-hooks/commit-msg": "e94f1e8d271561ea8ab480d8a48f319455b2c9d4141a4afce2a5e771b28d77c6",
       ".vite-hooks/pre-commit": "28f05e834dd3a81700a497882956587c77d09f634e4c25cb35365164f3d54aec",
       ".vite-hooks/pre-push": "a3a40bd41d8073d7c37284baf75f779af81c2ad9893fd6c96dd2b8fe9351d232"
     },
